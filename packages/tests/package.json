@@ -1,0 +1,25 @@
+{
+  "name": "@motioncore/tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Integration & determinism tests (chunk-boundary continuity, SPEC §9.3/§16).",
+  "scripts": {
+    "continuity": "tsx src/continuity.ts",
+    "recycle": "tsx src/recycle.ts"
+  },
+  "dependencies": {
+    "@motioncore/core": "workspace:*",
+    "@motioncore/motion-kernel": "workspace:*",
+    "@motioncore/bundler": "workspace:*",
+    "@motioncore/renderer": "workspace:*",
+    "@motioncore/encoder": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/react": "^18.3.12",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tsx": "^4.19.2"
+  }
+}

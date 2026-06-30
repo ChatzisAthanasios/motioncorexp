@@ -6,6 +6,8 @@
 // in the component, not a documentation gap.
 
 export { useSeekedTimeline } from './use-seeked-timeline';
+export { loadFont } from './load-font';
+export type { LoadFontOptions } from './load-font';
 export { tokens } from './tokens';
 export type { Tokens } from './tokens';
 

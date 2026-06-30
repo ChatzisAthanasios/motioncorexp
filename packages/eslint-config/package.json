@@ -1,0 +1,15 @@
+{
+  "name": "@motioncore/eslint-config",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Shared ESLint flat-config preset enforcing Motioncore's determinism contract (SPEC §4.5).",
+  "exports": {
+    ".": "./index.js",
+    "./determinism": "./determinism.js"
+  },
+  "main": "./index.js",
+  "files": ["index.js", "determinism.js"],
+  "peerDependencies": {
+    "eslint": ">=9"
+  }
+}

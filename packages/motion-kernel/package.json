@@ -5,13 +5,15 @@
   "description": "Premium-by-default motion components: GSAP-seeked timeline primitive, design tokens, KenBurnsImage, AnimatedCounter, PostProcessLayer, FadeIn.",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
   },
   "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "files": ["dist"],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --clean",
+    "build": "tsup src/index.ts --format esm --dts --clean",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {

@@ -5,16 +5,23 @@
   "description": "Frame model and composition registry for Motioncore.",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
     "./internal": {
+      "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js"
+    },
+    "./shim": {
+      "types": "./dist/shim.d.ts",
+      "import": "./dist/shim.js"
     }
   },
   "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "files": ["dist"],
   "scripts": {
-    "build": "tsup src/index.ts src/internal.ts --format esm --clean",
+    "build": "tsup src/index.ts src/internal.ts src/shim.ts --format esm --dts --clean",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {

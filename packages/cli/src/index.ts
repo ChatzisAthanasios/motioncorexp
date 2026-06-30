@@ -41,6 +41,8 @@ program
   .option('--props <json|file>', 'input props as a JSON string or a path to a .json file')
   .option('--image-format <fmt>', 'png | jpeg', 'png')
   .option('--scale <n>', 'device scale factor (2 = retina)', '1')
+  .option('--concurrency <n>', 'parallel render contexts (default: CPU count)')
+  .option('--timeout <ms>', 'delayRender barrier timeout per frame', '28000')
   .option('--public-dir <dir>', 'static assets directory')
   .option('--crf <n>', 'h264 CRF (lower = higher quality)', '18')
   .option('--verbose', 'log the ffmpeg invocation', false)
@@ -66,6 +68,8 @@ program
         outputDir: frameDir,
         imageFormat,
         scale: Number(opts.scale) || 1,
+        concurrency: opts.concurrency ? Number(opts.concurrency) : undefined,
+        timeoutInMilliseconds: Number(opts.timeout) || 28000,
         onProgress: (done, total) => {
           process.stdout.write(`\r  frame ${done}/${total}`);
           if (done === total) process.stdout.write('\n');

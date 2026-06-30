@@ -4,9 +4,9 @@ A production-grade, React-based programmatic video framework. Frame-pure compone
 
 See [SPEC.md](./SPEC.md) for the full specification.
 
-## Status: Phase 1 (motion kernel v1)
+## Status: Phase 2 (determinism & parallelism hardening)
 
-The end-to-end pipeline (bundle → capture → encode) and the **motion kernel** are working. `examples/basic-promo` is a 15-second fake-SaaS promo built with **only** motion-kernel components (`KenBurnsImage`, `AnimatedCounter`, `FadeIn`, `PostProcessLayer`) and core sequencing — no raw `interpolate()` anywhere. Parallel rendering, the determinism barrier, and Studio are **not** built yet (Phases 2–3).
+The end-to-end pipeline (bundle → capture → encode) and the **motion kernel** are working, and rendering is now **deterministic and parallel**: a real `delayRender`/`continueRender` barrier, a frame-derived clock shim, per-context font loading, and multi-context chunked capture. The acceptance gate holds — rendering at `concurrency=1` and `concurrency=8` produces **frame-identical** output (see `packages/tests`). `examples/basic-promo` is a 15-second fake-SaaS promo built with **only** motion-kernel components (`KenBurnsImage`, `AnimatedCounter`, `FadeIn`, `PostProcessLayer`) and core sequencing — no raw `interpolate()` anywhere. Studio and the remaining components are **not** built yet (Phase 3).
 
 ## Quick start
 
@@ -15,7 +15,10 @@ pnpm install          # installs deps; downloads esbuild + ffmpeg-static binarie
 pnpm build            # builds all packages (pnpm -r, topological order)
 pnpm install          # run once more after the first build so the `motioncore` bin links
 pnpm render:promo     # bundles → renders 450 frames → encodes examples/basic-promo/out.mp4
+pnpm continuity       # determinism gate: concurrency=1 vs 8 must be frame-identical
 ```
+
+`motioncore render` takes `--concurrency <n>` (default: CPU count) and `--timeout <ms>` (the per-frame `delayRender` barrier, default 28000).
 
 The promo emits a 1280×720, 15-second `out.mp4`: `h264 (High) / yuv420p(tv, bt709)`, 450 frames @ 30fps CFR.
 
@@ -38,13 +41,15 @@ None of these are framework bugs — they're proxy/host-environment issues. On a
 
 | Package | Role |
 |---|---|
-| `@motioncore/core` | Frame model: `useCurrentFrame`, registry, `Sequence`, `interpolate`, `random`, `delayRender` (stub until Phase 2) |
-| `@motioncore/motion-kernel` | `useSeekedTimeline` (GSAP-seeked), design tokens, `KenBurnsImage`, `AnimatedCounter`, `FadeIn`, `PostProcessLayer` |
+| `@motioncore/core` | Frame model: `useCurrentFrame`, registry, `Sequence`, `interpolate`, `random`, real `delayRender`/`continueRender` barrier, deterministic clock shim (`/shim`) |
+| `@motioncore/motion-kernel` | `useSeekedTimeline` (GSAP-seeked), design tokens, `KenBurnsImage`, `AnimatedCounter`, `FadeIn`, `PostProcessLayer`, `loadFont` |
 | `@motioncore/bundler` | esbuild bundling of a composition for headless Chromium + static serve URL |
-| `@motioncore/renderer` | Puppeteer/CDP single-context frame capture (parallel chunks land in Phase 2) |
+| `@motioncore/renderer` | Puppeteer/CDP multi-context **parallel** frame capture: barrier wait, per-context font loading, WAAPI freeze, context recycling |
 | `@motioncore/encoder` | ffmpeg frames → h264/mp4, color-correct + CFR |
-| `@motioncore/cli` | `motioncore render \| list \| studio` |
-| `examples/basic-promo` | 15s SaaS promo; Phase 1 uses only motion-kernel components |
+| `@motioncore/cli` | `motioncore render \| list \| studio` (render takes `--concurrency`/`--timeout`) |
+| `@motioncore/eslint-config` | Determinism lint preset (forbids `Math.random`, `Date.now`, timers/rAF in compositions) |
+| `@motioncore/tests` | Chunk-boundary continuity + context-recycling determinism tests |
+| `examples/basic-promo` | 15s SaaS promo; uses only motion-kernel components |
 
 ## Determinism note
 

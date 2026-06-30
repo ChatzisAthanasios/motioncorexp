@@ -7,7 +7,8 @@ import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { getComposition, listCompositions } from './registry';
 import { FrameContext, VideoConfigContext } from './contexts';
-import { getDelayRenderHandles } from './delay-render';
+import { getDelayRenderHandles, getBarrierState, type BarrierState } from './delay-render';
+import { installClockShim, setClock } from './shim';
 
 interface BootstrapState {
   root: Root | null;
@@ -23,6 +24,9 @@ function renderFrame(): void {
   if (!state.root || !state.id) return;
   const cfg = getComposition(state.id);
   if (!cfg) throw new Error(`Composition "${state.id}" is not registered.`);
+
+  // Keep the frozen clock (SPEC §3.2) in step with the frame being rendered.
+  setClock(state.frame, cfg.fps);
 
   if (state.el) {
     state.el.style.width = `${cfg.width}px`;
@@ -54,10 +58,16 @@ export interface BootstrapApi {
   setFrame: (n: number) => void;
   getFrame: () => number;
   getDelayHandles: () => number[];
+  getBarrierState: () => BarrierState;
 }
 
 export function bootstrap(opts: { publicBase?: string } = {}): BootstrapApi | undefined {
   if (typeof document === 'undefined') return undefined;
+
+  // Defensive: the render bundler also imports the shim module first (which
+  // auto-installs), but installing here too is idempotent and keeps the bootstrap
+  // self-contained if it is ever loaded on its own.
+  installClockShim();
 
   let el = document.getElementById('root');
   if (!el) {
@@ -84,6 +94,7 @@ export function bootstrap(opts: { publicBase?: string } = {}): BootstrapApi | un
     },
     getFrame: () => state.frame,
     getDelayHandles: () => getDelayRenderHandles(),
+    getBarrierState: () => getBarrierState(),
   };
 
   (globalThis as Record<string, unknown>).__motioncore = api;

@@ -45,12 +45,15 @@ export async function bundle(opts: BundleOptions): Promise<BundleResult> {
     }
   }
 
-  // Wrapper: import the user entry for its registerComposition() side effects,
-  // then install the render bootstrap. The entry is imported relative to
-  // resolveDir (its own directory) to avoid esbuild's absolute-Windows-path
-  // quirks.
+  // Wrapper: (1) import the clock shim FIRST — ES modules evaluate imported
+  // modules in source order, so this installs the deterministic clock (SPEC §3.2)
+  // before any user/third-party code runs; (2) import the user entry for its
+  // registerComposition() side effects; (3) install the render bootstrap. The
+  // entry is imported relative to resolveDir (its own directory) to avoid
+  // esbuild's absolute-Windows-path quirks.
   const entryName = `./${path.basename(entry)}`;
   const wrapper = [
+    `import '@motioncore/core/shim';`,
     `import ${JSON.stringify(entryName)};`,
     `import { bootstrap } from '@motioncore/core/internal';`,
     `bootstrap({ publicBase: '/' });`,
