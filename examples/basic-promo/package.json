@@ -1,0 +1,21 @@
+{
+  "name": "@motioncore/example-basic-promo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase 0 reference composition. Uses raw interpolate() (motion-kernel does not exist yet).",
+  "scripts": {
+    "render": "motioncore render demo out.mp4",
+    "list": "motioncore list"
+  },
+  "dependencies": {
+    "@motioncore/core": "workspace:*",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@motioncore/cli": "workspace:*",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1"
+  }
+}

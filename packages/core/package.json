@@ -1,0 +1,30 @@
+{
+  "name": "@motioncore/core",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Frame model and composition registry for Motioncore.",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js"
+    },
+    "./internal": {
+      "import": "./dist/internal.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts src/internal.ts --format esm --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

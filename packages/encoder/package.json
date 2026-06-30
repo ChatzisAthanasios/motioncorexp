@@ -1,0 +1,20 @@
+{
+  "name": "@motioncore/encoder",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "ffmpeg frames → video. h264/mp4 with correct color + CFR; codec interface designed for vp9/ProRes later.",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ffmpeg-static": "5.2.0"
+  }
+}

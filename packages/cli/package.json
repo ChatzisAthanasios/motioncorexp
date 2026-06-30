@@ -1,0 +1,20 @@
+{
+  "name": "@motioncore/cli",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Motioncore command-line interface.",
+  "bin": {
+    "motioncore": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@motioncore/bundler": "workspace:*",
+    "@motioncore/encoder": "workspace:*",
+    "@motioncore/renderer": "workspace:*",
+    "commander": "^12.1.0"
+  }
+}

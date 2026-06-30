@@ -1,0 +1,20 @@
+{
+  "name": "@motioncore/bundler",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "esbuild bundling of a composition project for headless Chromium + static serve URL.",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "esbuild": "^0.24.2"
+  }
+}

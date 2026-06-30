@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.turbo/
+*.log
+*.mp4
+.DS_Store
+# rendered frame scratch dirs
+.motioncore-frames/
+# locally downloaded headless browser cache
+.motioncore/
+out.mp4

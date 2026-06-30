@@ -1,0 +1,27 @@
+{
+  "name": "motioncore",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.10.0",
+  "description": "Production-grade React programmatic video framework with a premium-by-default motion kernel.",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "build:turbo": "turbo run build",
+    "typecheck": "pnpm -r run typecheck",
+    "render:demo": "pnpm --filter @motioncore/example-basic-promo exec motioncore render demo out.mp4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "tsup": "^8.3.5",
+    "tsx": "^4.19.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.6.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
