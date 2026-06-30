@@ -9,7 +9,7 @@
     "build": "pnpm -r run build",
     "build:turbo": "turbo run build",
     "typecheck": "pnpm -r run typecheck",
-    "render:demo": "pnpm --filter @motioncore/example-basic-promo exec motioncore render demo out.mp4"
+    "render:promo": "pnpm --filter @motioncore/example-basic-promo exec motioncore render promo out.mp4"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

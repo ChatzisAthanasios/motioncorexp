@@ -1,0 +1,28 @@
+{
+  "name": "@motioncore/motion-kernel",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Premium-by-default motion components: GSAP-seeked timeline primitive, design tokens, KenBurnsImage, AnimatedCounter, PostProcessLayer, FadeIn.",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "@motioncore/core": "workspace:*",
+    "gsap": "^3.12.5"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "react": "18.3.1"
+  }
+}

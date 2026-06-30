@@ -29,6 +29,9 @@ importers:
       '@motioncore/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@motioncore/motion-kernel':
+        specifier: workspace:*
+        version: link:../../packages/motion-kernel
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -87,6 +90,22 @@ importers:
       ffmpeg-static:
         specifier: 5.2.0
         version: 5.2.0
+
+  packages/motion-kernel:
+    dependencies:
+      '@motioncore/core':
+        specifier: workspace:*
+        version: link:../core
+      gsap:
+        specifier: ^3.12.5
+        version: 3.15.0
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.12
+        version: 18.3.31
+      react:
+        specifier: 18.3.1
+        version: 18.3.1
 
   packages/renderer:
     dependencies:
@@ -1030,6 +1049,9 @@ packages:
   get-uri@6.0.5:
     resolution: {integrity: sha512-b1O07XYq8eRuVzBNgJLstU6FYc1tS6wnMtF1I1D9lE8LxZSOGZ7LhxN54yPP6mGw5f2CkXY2BQUL9Fx41qvcIg==}
     engines: {node: '>= 14'}
+
+  gsap@3.15.0:
+    resolution: {integrity: sha512-dMW4CWBTUK1AEEDeZc1g4xpPGIrSf9fJF960qbTZmN/QwZIWY5wgliS6JWl9/25fpTGJrMRtSjGtOmPnfjZB+A==}
 
   http-proxy-agent@7.0.2:
     resolution: {integrity: sha512-T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig==}
@@ -2089,6 +2111,8 @@ snapshots:
       debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
+
+  gsap@3.15.0: {}
 
   http-proxy-agent@7.0.2:
     dependencies:

@@ -5,11 +5,12 @@
   "type": "module",
   "description": "Phase 0 reference composition. Uses raw interpolate() (motion-kernel does not exist yet).",
   "scripts": {
-    "render": "motioncore render demo out.mp4",
+    "render": "motioncore render promo out.mp4",
     "list": "motioncore list"
   },
   "dependencies": {
     "@motioncore/core": "workspace:*",
+    "@motioncore/motion-kernel": "workspace:*",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

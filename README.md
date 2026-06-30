@@ -4,9 +4,9 @@ A production-grade, React-based programmatic video framework. Frame-pure compone
 
 See [SPEC.md](./SPEC.md) for the full specification.
 
-## Status: Phase 0 (core loop)
+## Status: Phase 1 (motion kernel v1)
 
-The end-to-end pipeline — bundle → capture → encode — is wired and produces a playable, color-correct MP4 from a single demo composition. Motion kernel, parallelism, and Studio are **not** built yet (Phases 1–3).
+The end-to-end pipeline (bundle → capture → encode) and the **motion kernel** are working. `examples/basic-promo` is a 15-second fake-SaaS promo built with **only** motion-kernel components (`KenBurnsImage`, `AnimatedCounter`, `FadeIn`, `PostProcessLayer`) and core sequencing — no raw `interpolate()` anywhere. Parallel rendering, the determinism barrier, and Studio are **not** built yet (Phases 2–3).
 
 ## Quick start
 
@@ -14,10 +14,10 @@ The end-to-end pipeline — bundle → capture → encode — is wired and produ
 pnpm install          # installs deps; downloads esbuild + ffmpeg-static binaries
 pnpm build            # builds all packages (pnpm -r, topological order)
 pnpm install          # run once more after the first build so the `motioncore` bin links
-pnpm render:demo      # bundles → renders 60 frames → encodes examples/basic-promo/out.mp4
+pnpm render:promo     # bundles → renders 450 frames → encodes examples/basic-promo/out.mp4
 ```
 
-The demo emits a 1280×720, 2-second `out.mp4`: `h264 (High) / yuv420p(tv, bt709)`, 60 frames @ 30fps CFR.
+The promo emits a 1280×720, 15-second `out.mp4`: `h264 (High) / yuv420p(tv, bt709)`, 450 frames @ 30fps CFR.
 
 > First render downloads `chrome-headless-shell` (~150 MB) into `~/.motioncore/browsers`. Set `MOTIONCORE_CHROME` (or `PUPPETEER_EXECUTABLE_PATH`) to reuse an existing Chrome/Chromium and skip the download.
 
@@ -38,12 +38,13 @@ None of these are framework bugs — they're proxy/host-environment issues. On a
 
 | Package | Role |
 |---|---|
-| `@motioncore/core` | Frame model: `useCurrentFrame`, registry, `Sequence`, `interpolate`, `random`, `delayRender` (stub in Phase 0) |
+| `@motioncore/core` | Frame model: `useCurrentFrame`, registry, `Sequence`, `interpolate`, `random`, `delayRender` (stub until Phase 2) |
+| `@motioncore/motion-kernel` | `useSeekedTimeline` (GSAP-seeked), design tokens, `KenBurnsImage`, `AnimatedCounter`, `FadeIn`, `PostProcessLayer` |
 | `@motioncore/bundler` | esbuild bundling of a composition for headless Chromium + static serve URL |
 | `@motioncore/renderer` | Puppeteer/CDP single-context frame capture (parallel chunks land in Phase 2) |
 | `@motioncore/encoder` | ffmpeg frames → h264/mp4, color-correct + CFR |
 | `@motioncore/cli` | `motioncore render \| list \| studio` |
-| `examples/basic-promo` | Demo composition; Phase 0 uses raw `interpolate()` |
+| `examples/basic-promo` | 15s SaaS promo; Phase 1 uses only motion-kernel components |
 
 ## Determinism note
 
