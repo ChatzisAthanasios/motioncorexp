@@ -9,3 +9,7 @@ dist/
 # locally downloaded headless browser cache
 .motioncore/
 out.mp4
+# npm pack tarballs from publint/attw gates
+*.tgz
+# Studio smoke-test screenshot (default output path)
+studio-smoke.png

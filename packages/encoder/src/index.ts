@@ -1,6 +1,7 @@
 import ffmpegStatic from 'ffmpeg-static';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { createLogger, type Logger } from '@motioncore/logger';
 
 export interface EncodeOptions {
   frameDir: string;
@@ -13,7 +14,10 @@ export interface EncodeOptions {
   audioTrack?: string;
   /** Seconds into the audio track to start (the <Audio startFrom> use case). */
   audioOffsetSeconds?: number;
+  /** Log the exact ffmpeg invocation at info level (otherwise it's logged at debug). */
   verbose?: boolean;
+  /** Structured logger; default: a logger named 'encoder'. */
+  logger?: Logger;
   onLog?: (chunk: string) => void;
 }
 
@@ -75,11 +79,14 @@ export async function encode(opts: EncodeOptions): Promise<EncodeResult> {
 
   args.push('-movflags', '+faststart', outputPath);
 
-  if (opts.verbose) {
-    // Log the exact invocation so it is inspectable/debuggable (SPEC §6/§11).
-    console.error(`[encoder] ${ffmpeg} ${args.join(' ')}`);
-  }
+  const log = opts.logger ? opts.logger.child('encoder') : createLogger({ name: 'encoder' });
+  // Log the exact invocation so it is inspectable/debuggable (SPEC §6/§11) — at info
+  // when verbose, else debug.
+  const invocation = `${ffmpeg} ${args.join(' ')}`;
+  if (opts.verbose) log.info('ffmpeg invocation', { cmd: invocation });
+  else log.debug('ffmpeg invocation', { cmd: invocation });
 
+  const startedAt = Date.now();
   await new Promise<void>((resolve, reject) => {
     const child = spawn(ffmpeg, args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
@@ -95,5 +102,6 @@ export async function encode(opts: EncodeOptions): Promise<EncodeResult> {
     });
   });
 
+  log.info('encode complete', { output: path.basename(outputPath), ms: Date.now() - startedAt });
   return { outputPath };
 }

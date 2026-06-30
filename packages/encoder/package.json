@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@motioncore/logger": "workspace:*",
     "ffmpeg-static": "5.2.0"
   }
 }

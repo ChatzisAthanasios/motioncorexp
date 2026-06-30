@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@motioncore/logger": "workspace:*",
     "@puppeteer/browsers": "^2.4.1",
     "puppeteer-core": "^23.11.1"
   }

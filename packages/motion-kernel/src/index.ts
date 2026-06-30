@@ -22,3 +22,12 @@ export type { FadeInProps } from './fade-in';
 
 export { PostProcessLayer } from './post-process-layer';
 export type { PostProcessLayerProps } from './post-process-layer';
+
+export { GlowCard } from './glow-card';
+export type { GlowCardProps } from './glow-card';
+
+export { NoiseGradientBackground } from './noise-gradient-background';
+export type { NoiseGradientBackgroundProps } from './noise-gradient-background';
+
+export { AudioReactive } from './audio-reactive';
+export type { AudioReactiveProps, AudioFrame } from './audio-reactive';

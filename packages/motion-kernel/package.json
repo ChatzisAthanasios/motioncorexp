@@ -2,7 +2,7 @@
   "name": "@motioncore/motion-kernel",
   "version": "0.0.0",
   "type": "module",
-  "description": "Premium-by-default motion components: GSAP-seeked timeline primitive, design tokens, KenBurnsImage, AnimatedCounter, PostProcessLayer, FadeIn.",
+  "description": "Premium-by-default motion components: GSAP-seeked timeline primitive, design tokens, KenBurnsImage, AnimatedCounter, FadeIn, PostProcessLayer, GlowCard, NoiseGradientBackground, AudioReactive.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

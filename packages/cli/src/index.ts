@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { bundle } from '@motioncore/bundler';
 import { renderComposition, getCompositions } from '@motioncore/renderer';
 import { encode } from '@motioncore/encoder';
+import { createLogger, type LogLevel } from '@motioncore/logger';
 
 const program = new Command();
 program
@@ -43,9 +44,11 @@ program
   .option('--scale <n>', 'device scale factor (2 = retina)', '1')
   .option('--concurrency <n>', 'parallel render contexts (default: CPU count)')
   .option('--timeout <ms>', 'delayRender barrier timeout per frame', '28000')
+  .option('--capture-retries <n>', 'retries for transient capture failures (recycles context)', '2')
   .option('--public-dir <dir>', 'static assets directory')
   .option('--crf <n>', 'h264 CRF (lower = higher quality)', '18')
-  .option('--verbose', 'log the ffmpeg invocation', false)
+  .option('--log <level>', 'log level: error | warn | info | debug')
+  .option('--verbose', 'verbose diagnostics (sets --log debug)', false)
   .action(async (compositionId: string, outputPath: string | undefined, opts: Record<string, string | boolean>) => {
     const entry = resolveEntry(opts.entry as string | undefined);
     const out = path.resolve(process.cwd(), (outputPath ?? `${compositionId}.mp4`));
@@ -54,6 +57,10 @@ program
       : path.resolve(path.dirname(entry), '..', 'public');
     const inputProps = await readProps(opts.props as string | undefined);
     const imageFormat = opts.imageFormat === 'jpeg' ? 'jpeg' : 'png';
+    const logger = createLogger({
+      name: 'motioncore',
+      level: opts.verbose ? 'debug' : (opts.log as LogLevel | undefined),
+    });
 
     console.log(`▶ bundling ${path.relative(process.cwd(), entry)} …`);
     const b = await bundle({ entryPoint: entry, publicDir: existsSync(publicDir) ? publicDir : undefined });
@@ -70,6 +77,8 @@ program
         scale: Number(opts.scale) || 1,
         concurrency: opts.concurrency ? Number(opts.concurrency) : undefined,
         timeoutInMilliseconds: Number(opts.timeout) || 28000,
+        captureRetries: opts.captureRetries !== undefined ? Number(opts.captureRetries) : undefined,
+        logger,
         onProgress: (done, total) => {
           process.stdout.write(`\r  frame ${done}/${total}`);
           if (done === total) process.stdout.write('\n');
@@ -84,6 +93,7 @@ program
         imageFormat,
         crf: Number(opts.crf) || 18,
         verbose: Boolean(opts.verbose),
+        logger,
       });
 
       console.log(`✔ done: ${out}`);
@@ -117,10 +127,38 @@ program
 
 program
   .command('studio')
-  .description('start the dev Studio (Phase 3 — not yet implemented)')
-  .action(() => {
-    console.error('`motioncore studio` lands in Phase 3. Use `motioncore render` for now.');
-    process.exitCode = 1;
+  .description('start the dev Studio: a real-time Player preview with scrubber + HMR')
+  .option('--entry <file>', 'composition entry point')
+  .option('--port <n>', 'dev server port', '5273')
+  .option('--public-dir <dir>', 'static assets directory')
+  .option('--host <host>', 'dev server host', '127.0.0.1')
+  .option('--open', 'open a browser on start', false)
+  .action(async (opts: Record<string, string | boolean>) => {
+    // Lazy-import so `render`/`list` don't pay Vite's load cost.
+    const { startStudio } = await import('@motioncore/studio');
+    const entry = resolveEntry(opts.entry as string | undefined);
+    const publicDir = opts.publicDir
+      ? path.resolve(process.cwd(), opts.publicDir as string)
+      : path.resolve(path.dirname(entry), '..', 'public');
+
+    const studio = await startStudio({
+      entryPoint: entry,
+      publicDir: existsSync(publicDir) ? publicDir : undefined,
+      port: Number(opts.port) || 5273,
+      host: opts.host as string | undefined,
+      open: Boolean(opts.open),
+    });
+
+    console.log(`\n  ▸ Motioncore Studio running`);
+    console.log(`  ▸ ${studio.url}`);
+    console.log(`  ▸ editing a composition source hot-reloads the preview`);
+    console.log(`  (press Ctrl-C to stop)\n`);
+
+    const shutdown = (): void => {
+      void studio.close().finally(() => process.exit(0));
+    };
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
   });
 
 program.parseAsync().catch((err: unknown) => {

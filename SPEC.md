@@ -122,6 +122,19 @@ GSAP (incl. all former Club plugins) became free for commercial use on 2025-04-3
 - `cli` orchestrates; it is the only package allowed to depend on `renderer` + `encoder` together.
 - Enforced by an `eslint-plugin-boundaries` (or `dependency-cruiser`) rule in CI.
 
+### 3.9 [DECISION] Studio uses Vite, full-reload HMR, and a shim-free `core/preview` context entry (Phase 3)
+The render `bundler` (esbuild, byte-stable) and Studio (Vite, DX) are deliberately separate (§7.2/§10). Two choices made building Studio:
+- **`@motioncore/core/preview`**: the `<Player>` must provide the *same* `FrameContext`/`VideoConfigContext` the renderer's bootstrap sets, but importing the bootstrap (`core/internal`) transitively installs the **clock shim**, which would freeze the real-time preview. So `core` exposes a tiny shim-free `/preview` entry that re-exports only the contexts. tsup code-splits `contexts.ts` into a shared chunk, so the `.`/`/internal`/`/preview` entries reference **one** context instance — a Provider from `/preview` feeds a `useCurrentFrame()` from `.`.
+- **Full-reload HMR (not Fast Refresh)**: compositions are pulled from the global registry, not imported into the React tree, so React Fast Refresh's in-place swap can't update the registry's stored component reference. Studio instead does a scoped full page reload on composition-source edits (the `<Player>` persists the frame in `sessionStorage`, so the view is restored instantly). Correct and predictable beats partial.
+
+### 3.10 [DECISION] `AudioReactive` analyses audio **in-browser, offline** — not via a Node `audio-decode`/`fft.js` pass (Phase 3)
+> Original brief (§8.3): decode with `audio-decode` → `fft.js` in an offline Node pass.
+
+The brief's Node pass would require threading an audio-feature manifest through bundler→renderer→page and adding two npm deps. Instead `AudioReactive` decodes the file **in the page** with `OfflineAudioContext.decodeAudioData` (deterministic PCM decode — *not* live Web Audio / `AnalyserNode`, which the brief rightly forbids) and computes per-frame RMS + log-spaced bands with a compact, dependency-free radix-2 FFT (`audio-analysis.ts`). It is gated behind `delayRender` so capture waits for the analysis; a decode failure degrades to a flat signal rather than hanging. Result: self-contained in `motion-kernel`, zero new deps, and `(bytes, fps, startFrom)`-deterministic — verified frame-identical across parallel chunks. The Node offline pass remains a valid v2 optimization if analysis cost ever dominates.
+
+### 3.11 [DECISION] Structured logging + capture-retry hardening (Phase 4)
+A tiny `@motioncore/logger` (leveled, stderr, pretty or `MOTIONCORE_LOG_JSON`) is shared by renderer/encoder/cli rather than ad-hoc `console.*`, so production renders emit structured diagnostics without a logging framework. The renderer's per-frame retry now distinguishes **barrier timeouts** (per-handle retry budget, §4.4) from **transient infrastructure failures** (a matched set of CDP/puppeteer errors → `captureRetries`, default 2), recycling the context between attempts; deterministic errors are never retried, so real bugs still surface. Frame purity makes a retry yield identical pixels, so recovery never affects determinism.
+
 ---
 
 ## 4. The determinism contract (the spine)

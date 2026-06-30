@@ -14,7 +14,9 @@
   "dependencies": {
     "@motioncore/bundler": "workspace:*",
     "@motioncore/encoder": "workspace:*",
+    "@motioncore/logger": "workspace:*",
     "@motioncore/renderer": "workspace:*",
+    "@motioncore/studio": "workspace:*",
     "commander": "^12.1.0"
   }
 }

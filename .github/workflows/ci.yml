@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build · typecheck · lint · package gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm lint
+      # Pure-math unit test (no browser).
+      - run: pnpm --filter @motioncore/tests audio
+      # Publishability gates (SPEC §15 Phase 4).
+      - run: pnpm publint
+      - run: pnpm attw
+
+  render-smoke:
+    name: Render smoke + determinism (basic-promo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      # ffmpeg-static's post-install download is disabled in this repo (proxy-hostile),
+      # so provide ffmpeg from the OS and point the encoder at it via FFMPEG_BIN.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # Reuse a real Chrome instead of downloading chrome-headless-shell.
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Render basic-promo (the living smoke test, SPEC §16)
+        env:
+          MOTIONCORE_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          FFMPEG_BIN: /usr/bin/ffmpeg
+        run: pnpm --filter @motioncore/example-basic-promo exec motioncore render promo /tmp/promo.mp4
+      - name: Determinism gate — concurrency 1 vs 8 must be frame-identical (SPEC §9.3)
+        env:
+          MOTIONCORE_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: pnpm continuity

@@ -10,6 +10,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { createLogger, type Logger } from '@motioncore/logger';
 
 /**
  * Chromium launch flags for reproducible rendering (SPEC §9.4 / Appendix B).
@@ -36,6 +37,21 @@ const DETERMINISM_FLAGS = [
 const DEFAULT_BARRIER_TIMEOUT_MS = 28_000;
 /** Recycle a BrowserContext after this many frames to reclaim Chrome's caches (SPEC §9.3). */
 const DEFAULT_RECYCLE_EVERY = 200;
+/** Default extra attempts for a transient (infrastructure) capture failure, each recycling the context. */
+const DEFAULT_CAPTURE_RETRIES = 2;
+
+/**
+ * Transient Chromium/CDP failures that a context recycle + re-render can recover
+ * from (SPEC §9.3 "retry on flaky captures"). Deterministic errors (a composition
+ * that throws, a missing asset) do NOT match, so real bugs still surface instead of
+ * being retried into a timeout.
+ */
+const TRANSIENT_CAPTURE_ERROR =
+  /(target closed|session closed|connection closed|protocol error|execution context was destroyed|detached|websocket|net::err|unable to capture screenshot|page crashed|frame.*detached|navigation failed)/i;
+
+function isTransientCaptureError(err: unknown): boolean {
+  return err instanceof Error && TRANSIENT_CAPTURE_ERROR.test(err.message);
+}
 
 interface CompositionMetaWire {
   id: string;
@@ -131,6 +147,10 @@ export interface RenderOptions {
   timeoutInMilliseconds?: number;
   /** Recycle each context after N frames. Default 200 (SPEC §9.3). */
   recycleEvery?: number;
+  /** Extra attempts for a transient capture failure, each recycling the context. Default 2. */
+  captureRetries?: number;
+  /** Structured logger for lifecycle/retry diagnostics. Default: a logger named 'renderer'. */
+  logger?: Logger;
   onProgress?: (rendered: number, total: number) => void;
 }
 
@@ -181,6 +201,7 @@ async function openContext(
   browser: Browser,
   opts: RenderOptions,
   meta: CompositionMetaWire,
+  log: Logger,
 ): Promise<RenderContext> {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
@@ -230,6 +251,7 @@ async function openContext(
     () => new Promise<void>((res) => requestAnimationFrame(() => requestAnimationFrame(() => res()))),
   );
 
+  log.debug('render context ready');
   return { context, page, client };
 }
 
@@ -315,34 +337,57 @@ async function renderChunk(
   jpegQuality: number,
   timeoutMs: number,
   recycleEvery: number,
+  captureRetries: number,
+  log: Logger,
   onFrameDone: () => void,
 ): Promise<void> {
   const [from, to] = range;
-  let rc = await openContext(browser, opts, meta);
+  log.debug('chunk start', { from, to });
+  let rc = await openContext(browser, opts, meta, log);
   let sinceRecycle = 0;
+
+  const recycle = async (reason: string): Promise<void> => {
+    log.debug('recycling context', { reason, frame: from });
+    await closeContext(rc);
+    rc = await openContext(browser, opts, meta, log);
+    sinceRecycle = 0;
+  };
 
   try {
     for (let f = from; f < to; f++) {
-      if (sinceRecycle >= recycleEvery) {
-        await closeContext(rc);
-        rc = await openContext(browser, opts, meta);
-        sinceRecycle = 0;
-      }
+      if (sinceRecycle >= recycleEvery) await recycle('frame-budget');
 
-      // Up to (1 + retries) attempts; each retry recycles the page and re-renders
-      // the frame from scratch (SPEC §4.4).
-      let attempt = 0;
+      // Each retry recycles the page and re-renders the frame from scratch. Barrier
+      // timeouts use the per-handle retry budget (SPEC §4.4); transient infrastructure
+      // failures use captureRetries (SPEC §9.3). A frame-pure render means a retry
+      // yields identical pixels, so recovery never affects determinism.
+      let barrierAttempt = 0;
+      let captureAttempt = 0;
       for (;;) {
         try {
           const buf = await renderFrame(rc, f, meta, imageFormat, jpegQuality, timeoutMs);
           await writeFile(path.join(opts.outputDir, `frame_${String(f).padStart(6, '0')}.${ext}`), buf);
+          if (barrierAttempt + captureAttempt > 0) {
+            log.info('frame recovered after retry', { frame: f, barrierAttempt, captureAttempt });
+          }
           break;
         } catch (err) {
-          if (err instanceof BarrierTimeoutError && attempt < err.retries) {
-            attempt++;
-            await closeContext(rc);
-            rc = await openContext(browser, opts, meta);
-            sinceRecycle = 0;
+          if (err instanceof RenderCancelledError) throw err;
+
+          if (err instanceof BarrierTimeoutError) {
+            if (barrierAttempt < err.retries) {
+              barrierAttempt++;
+              log.warn('delayRender barrier timed out; retrying', { frame: f, attempt: barrierAttempt, of: err.retries, outstanding: err.labels });
+              await recycle('barrier-timeout');
+              continue;
+            }
+            throw err;
+          }
+
+          if (isTransientCaptureError(err) && captureAttempt < captureRetries) {
+            captureAttempt++;
+            log.warn('transient capture failure; retrying', { frame: f, attempt: captureAttempt, of: captureRetries, error: err instanceof Error ? err.message : String(err) });
+            await recycle('transient-capture');
             continue;
           }
           throw err;
@@ -369,9 +414,12 @@ export async function renderComposition(opts: RenderOptions): Promise<RenderResu
   const jpegQuality = opts.jpegQuality ?? 80;
   const timeoutMs = opts.timeoutInMilliseconds ?? DEFAULT_BARRIER_TIMEOUT_MS;
   const recycleEvery = opts.recycleEvery ?? DEFAULT_RECYCLE_EVERY;
+  const captureRetries = Math.max(0, opts.captureRetries ?? DEFAULT_CAPTURE_RETRIES);
   const concurrency = Math.max(1, opts.concurrency ?? os.cpus().length);
   const ext = imageFormat === 'jpeg' ? 'jpg' : 'png';
+  const log = opts.logger ? opts.logger.child('renderer') : createLogger({ name: 'renderer' });
 
+  log.debug('launching chromium');
   const browser = await launchBrowser();
   try {
     const comps = await readCompositions(browser, opts.serveUrl);
@@ -384,8 +432,18 @@ export async function renderComposition(opts: RenderOptions): Promise<RenderResu
     await mkdir(opts.outputDir, { recursive: true });
     const total = meta.durationInFrames;
     const ranges = partition(total, concurrency);
+    log.info('render start', {
+      composition: meta.id,
+      frames: total,
+      resolution: `${meta.width}x${meta.height}`,
+      fps: meta.fps,
+      concurrency: ranges.length,
+      recycleEvery,
+      captureRetries,
+    });
 
     let done = 0;
+    const startedAt = Date.now();
     const onFrameDone = (): void => {
       done++;
       opts.onProgress?.(done, total);
@@ -393,10 +451,11 @@ export async function renderComposition(opts: RenderOptions): Promise<RenderResu
 
     await Promise.all(
       ranges.map((range) =>
-        renderChunk(browser, opts, meta, range, ext, imageFormat, jpegQuality, timeoutMs, recycleEvery, onFrameDone),
+        renderChunk(browser, opts, meta, range, ext, imageFormat, jpegQuality, timeoutMs, recycleEvery, captureRetries, log, onFrameDone),
       ),
     );
 
+    log.info('render complete', { composition: meta.id, frames: total, ms: Date.now() - startedAt });
     return { frameDir: opts.outputDir, durationInFrames: total, fps: meta.fps, width: meta.width, height: meta.height };
   } finally {
     await browser.close();

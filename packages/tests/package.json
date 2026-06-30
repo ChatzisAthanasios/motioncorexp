@@ -6,14 +6,18 @@
   "description": "Integration & determinism tests (chunk-boundary continuity, SPEC §9.3/§16).",
   "scripts": {
     "continuity": "tsx src/continuity.ts",
-    "recycle": "tsx src/recycle.ts"
+    "recycle": "tsx src/recycle.ts",
+    "audio": "tsx src/audio.ts",
+    "showcase": "tsx src/showcase-determinism.ts",
+    "soak": "tsx --expose-gc src/soak.ts"
   },
   "dependencies": {
     "@motioncore/core": "workspace:*",
     "@motioncore/motion-kernel": "workspace:*",
     "@motioncore/bundler": "workspace:*",
     "@motioncore/renderer": "workspace:*",
-    "@motioncore/encoder": "workspace:*"
+    "@motioncore/encoder": "workspace:*",
+    "@motioncore/logger": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

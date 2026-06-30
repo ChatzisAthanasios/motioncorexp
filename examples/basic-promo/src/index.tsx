@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { registerComposition, Sequence, staticFile } from '@motioncore/core';
 import { KenBurnsImage, AnimatedCounter, FadeIn, PostProcessLayer, tokens } from '@motioncore/motion-kernel';
+// Phase 3 showcase composition (registers the `showcase` id as a side effect).
+import './showcase';
 
 /**
  * Phase 1 acceptance composition: a 15-second fake-SaaS promo built with ONLY
