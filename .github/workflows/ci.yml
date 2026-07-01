@@ -51,6 +51,10 @@ jobs:
         id: chrome
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # The `motioncore` CLI bin points at built output (packages/cli/dist/index.js),
+      # which does not exist at first install — so pnpm skips linking it. Re-install
+      # after building to link the now-present bin (mirrors the README quickstart).
+      - run: pnpm install --frozen-lockfile
       - name: Render basic-promo (the living smoke test, SPEC §16)
         env:
           MOTIONCORE_CHROME: ${{ steps.chrome.outputs.chrome-path }}
