@@ -1,6 +1,7 @@
 {
   "name": "@motioncore/logger",
   "version": "0.0.0",
+  "license": "MIT",
   "type": "module",
   "description": "Tiny leveled structured logger shared by the Node-side packages (renderer, encoder, cli).",
   "exports": {

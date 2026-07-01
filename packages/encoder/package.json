@@ -1,6 +1,7 @@
 {
   "name": "@motioncore/encoder",
   "version": "0.0.0",
+  "license": "MIT",
   "type": "module",
   "description": "ffmpeg frames → video. h264/mp4 with correct color + CFR; codec interface designed for vp9/ProRes later.",
   "exports": {

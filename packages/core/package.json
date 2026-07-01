@@ -1,6 +1,7 @@
 {
   "name": "@motioncore/core",
   "version": "0.0.0",
+  "license": "MIT",
   "type": "module",
   "description": "Frame model and composition registry for Motioncore.",
   "exports": {

@@ -1,0 +1,62 @@
+<svg width="1200" height="300" viewBox="0 0 1200 300" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="motioncore — programmatic video in React, premium by default">
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6f4cff"/>
+      <stop offset="0.55" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#23d5ab"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0e1a"/>
+      <stop offset="1" stop-color="#05070d"/>
+    </linearGradient>
+    <radialGradient id="b1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#6f4cff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#6f4cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="b2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#23d5ab" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#23d5ab" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="b3" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b8cff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#5b8cff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="48"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.04 0"/>
+    </filter>
+  </defs>
+
+  <!-- background -->
+  <rect width="1200" height="300" rx="20" fill="url(#ink)"/>
+  <!-- mesh-gradient blobs (echoing NoiseGradientBackground) -->
+  <g filter="url(#soft)">
+    <ellipse cx="250" cy="80" rx="230" ry="150" fill="url(#b1)"/>
+    <ellipse cx="980" cy="70" rx="270" ry="170" fill="url(#b3)"/>
+    <ellipse cx="700" cy="270" rx="300" ry="170" fill="url(#b2)"/>
+  </g>
+
+  <!-- logo mark: rounded tile + play glyph -->
+  <g transform="translate(74,64)">
+    <rect width="88" height="88" rx="23" fill="url(#accent)"/>
+    <rect width="88" height="88" rx="23" fill="#05070d" opacity="0.08"/>
+    <path d="M35 27 L65 44 L35 61 Z" fill="#f5f6fb"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="184" y="130" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="72" font-weight="700" letter-spacing="-2" fill="#f5f6fb">motion<tspan fill="url(#accent)">core</tspan></text>
+  <!-- accent underline -->
+  <rect x="186" y="150" width="318" height="4" rx="2" fill="url(#accent)" opacity="0.9"/>
+  <!-- tagline -->
+  <text x="186" y="200" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="400" fill="#f5f6fb" opacity="0.84">Programmatic video in React — <tspan font-weight="600" fill="#23d5ab">premium by default.</tspan></text>
+  <!-- sub -->
+  <text x="186" y="234" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#f5f6fb" opacity="0.5" letter-spacing="0.3">Frame-pure components · headless capture · ffmpeg encode · deterministic to the byte</text>
+
+  <!-- grain overlay -->
+  <rect width="1200" height="300" rx="20" filter="url(#grain)" opacity="0.5"/>
+  <!-- subtle border -->
+  <rect x="0.5" y="0.5" width="1199" height="299" rx="20" fill="none" stroke="#f5f6fb" stroke-opacity="0.06"/>
+</svg>

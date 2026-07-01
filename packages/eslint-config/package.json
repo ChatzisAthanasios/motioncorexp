@@ -1,6 +1,7 @@
 {
   "name": "@motioncore/eslint-config",
   "version": "0.0.0",
+  "license": "MIT",
   "type": "module",
   "description": "Shared ESLint flat-config preset enforcing Motioncore's determinism contract (SPEC §4.5).",
   "exports": {

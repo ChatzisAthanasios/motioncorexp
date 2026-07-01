@@ -1,6 +1,7 @@
 {
   "name": "@motioncore/renderer",
   "version": "0.0.0",
+  "license": "MIT",
   "type": "module",
   "description": "Headless-Chromium frame capture (Puppeteer/CDP). Single-context in Phase 0; parallel chunks land in Phase 2.",
   "exports": {

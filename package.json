@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.10.0",
   "description": "Production-grade React programmatic video framework with a premium-by-default motion kernel.",
+  "license": "MIT",
   "scripts": {
     "build": "pnpm -r run build",
     "build:turbo": "turbo run build",
