@@ -1,0 +1,35 @@
+{
+  "name": "@motioncore/media",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Frame-accurate video import for Motioncore: <OffthreadVideo>/<AIClip> composite stock & AI b-roll deterministically under code-controlled layers. Node connectors download Pexels/Pixabay/Runway assets to public/.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.tsx src/node.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "@motioncore/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/react": "^18.3.12",
+    "react": "18.3.1"
+  }
+}

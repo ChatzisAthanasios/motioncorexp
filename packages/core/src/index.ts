@@ -4,11 +4,49 @@
 export { useCurrentFrame, useVideoConfig } from './contexts';
 export type { VideoConfig } from './contexts';
 
-export { registerComposition, getComposition, listCompositions } from './registry';
-export type { CompositionConfig, CompositionMeta } from './registry';
+export { registerComposition, getComposition, listCompositions, resolveMetadata } from './registry';
+export type {
+  CompositionConfig,
+  CompositionMeta,
+  ResolvedMetadata,
+  CalculateMetadataArgs,
+} from './registry';
 
-export { Sequence, Series, Audio } from './components';
-export type { SequenceProps, SeriesProps, AudioProps } from './components';
+export { Sequence, Series, Audio, RevealAt, AudioDelay } from './components';
+export type { SequenceProps, SeriesProps, AudioProps, RevealAtProps, AudioDelayProps } from './components';
+
+export { getAudioDurationInSeconds } from './audio-duration';
+
+export {
+  defineCues,
+  cue,
+  useCue,
+  cueSeconds,
+  hasCue,
+  listCues,
+  useAudioTime,
+  secondsToFrames,
+  framesToSeconds,
+  setActiveFps,
+} from './cues';
+
+export {
+  createTikTokStyleCaptions,
+  parseSrt,
+  serializeSrt,
+} from './captions';
+export type {
+  Caption,
+  TikTokPage,
+  TikTokToken,
+  CreateTikTokStyleCaptionsOptions,
+} from './captions';
+
+export { getAudioManifest } from './audio-manifest';
+export type { AudioAssetDeclaration } from './audio-manifest';
+
+export { parseAspect, aspectDimensions, useAspect, SafeArea } from './aspect';
+export type { AspectRatio, SafeAreaProps } from './aspect';
 
 export { interpolate } from './interpolate';
 export type { InterpolateOptions, ExtrapolateType } from './interpolate';

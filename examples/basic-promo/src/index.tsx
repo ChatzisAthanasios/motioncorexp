@@ -3,6 +3,10 @@ import { registerComposition, Sequence, staticFile } from '@motioncore/core';
 import { KenBurnsImage, AnimatedCounter, FadeIn, PostProcessLayer, tokens } from '@motioncore/motion-kernel';
 // Phase 3 showcase composition (registers the `showcase` id as a side effect).
 import './showcase';
+// Phase A editorial spine composition (registers the `explainer` id as a side effect).
+import './explainer';
+// Phase E batch/matrix acceptance composition (registers the `tiny` id as a side effect).
+import './tiny';
 
 /**
  * Phase 1 acceptance composition: a 15-second fake-SaaS promo built with ONLY

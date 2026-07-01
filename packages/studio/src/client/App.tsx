@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { listCompositions, getComposition } from '@motioncore/core';
+import { useEffect, useMemo, useState } from 'react';
+import { listCompositions, getComposition, resolveMetadata, setActiveFps, type CompositionConfig } from '@motioncore/core';
 import { Player } from './Player';
 
 const LAST_ID_KEY = 'motioncore.studio.compositionId';
@@ -22,7 +22,41 @@ export function App() {
     sessionStorage.setItem(LAST_ID_KEY, id);
   };
 
-  const config = selectedId ? getComposition(selectedId) : undefined;
+  const base = selectedId ? getComposition(selectedId) : undefined;
+
+  // Resolve calculateMetadata (SPEC-EDITORIAL §3.1) on load so the preview reflects
+  // the VO-driven duration/props — Studio ≈ render. Falls back to the static config.
+  const [resolved, setResolved] = useState<CompositionConfig | undefined>(base);
+  useEffect(() => {
+    if (!base) {
+      setResolved(undefined);
+      return;
+    }
+    setActiveFps(base.fps);
+    setResolved(base); // show static config immediately; refine once resolved
+    let alive = true;
+    resolveMetadata(base.id, base.defaultProps ?? {})
+      .then((m) => {
+        if (!alive) return;
+        setActiveFps(m.fps);
+        setResolved({
+          ...base,
+          durationInFrames: m.durationInFrames,
+          fps: m.fps,
+          width: m.width,
+          height: m.height,
+          defaultProps: m.props,
+        });
+      })
+      .catch(() => {
+        if (alive) setResolved(base);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [base]);
+
+  const config = resolved;
 
   if (comps.length === 0) {
     return (
@@ -56,8 +90,8 @@ export function App() {
       </aside>
       <main className="mc-stage-wrap">
         {config ? (
-          // Remount the Player when the composition changes so frame/play state resets cleanly.
-          <Player key={config.id} config={config} />
+          // Remount the Player when the composition (or its resolved duration) changes.
+          <Player key={`${config.id}:${config.durationInFrames}:${config.fps}`} config={config} />
         ) : (
           <div className="mc-empty">
             <p>Composition “{selectedId}” is no longer registered.</p>

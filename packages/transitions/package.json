@@ -1,0 +1,30 @@
+{
+  "name": "@motioncore/transitions",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Scene transitions for Motioncore: <TransitionSeries> with fade/slide/wipe/clockWipe/whipPan/morph presentations, spring & linear timings, a persistent CameraTrack, and correct overlap + audio-stacking handling.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "@motioncore/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "react": "18.3.1"
+  }
+}

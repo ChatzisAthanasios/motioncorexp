@@ -1,0 +1,36 @@
+{
+  "name": "@motioncore/captions",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Word-level captions for Motioncore: frame-pure <TikTokCaptions>/<Captions> synced to the VO, plus a Node-only /transcribe (Whisper.cpp --dtw / OpenAI adapter) emitting the Caption[] interchange.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./transcribe": {
+      "types": "./dist/transcribe.d.ts",
+      "import": "./dist/transcribe.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.tsx src/transcribe.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "@motioncore/core": "workspace:*",
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/react": "^18.3.12",
+    "react": "18.3.1"
+  }
+}

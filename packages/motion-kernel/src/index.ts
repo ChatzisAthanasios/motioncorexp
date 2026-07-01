@@ -31,3 +31,19 @@ export type { NoiseGradientBackgroundProps } from './noise-gradient-background';
 
 export { AudioReactive } from './audio-reactive';
 export type { AudioReactiveProps, AudioFrame } from './audio-reactive';
+
+// Editorial kit — kinetic typography (SPEC-EDITORIAL §B.2)
+export { KineticText, Highlighter, Emphasis, JitterText } from './kinetic-text';
+export type { KineticTextProps, KineticWord, HighlighterProps, EmphasisProps, JitterTextProps } from './kinetic-text';
+
+// Editorial kit — annotations (SPEC-EDITORIAL §B.3)
+export { DrawOn, Spotlight, PunchIn, BlurToFocus } from './annotations';
+export type { DrawOnProps, DrawShape, SpotlightProps, PunchInProps, BlurToFocusProps } from './annotations';
+
+// Editorial kit — lower-thirds & citations (SPEC-EDITORIAL §B.4)
+export { LowerThird, SourceCard, Chyron } from './lower-thirds';
+export type { LowerThirdProps, SourceCardProps, ChyronProps, Corner } from './lower-thirds';
+
+// Editorial kit — callouts & quotes (SPEC-EDITORIAL §B.2)
+export { Callout, QuoteCard } from './callout';
+export type { CalloutProps, QuoteCardProps } from './callout';

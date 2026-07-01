@@ -13,3 +13,6 @@ out.mp4
 *.tgz
 # Studio smoke-test screenshot (default output path)
 studio-smoke.png
+# still / OG-image render outputs + batch/matrix output dirs
+*-card.png
+batch-out/

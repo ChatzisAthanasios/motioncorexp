@@ -1,0 +1,31 @@
+{
+  "name": "@motioncore/code",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Animated code for Motioncore: <Code> (frame-driven line/token reveal) and <CodeDiff> (Shiki token-morph before→after diff), deterministic and premium-themed by default.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.tsx --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "@motioncore/core": "workspace:*",
+    "shiki": "^1.24.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "react": "18.3.1"
+  }
+}

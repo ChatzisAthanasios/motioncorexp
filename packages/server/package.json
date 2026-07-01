@@ -1,0 +1,33 @@
+{
+  "name": "@motioncore/server",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Self-hosted render HTTP API for Motioncore: POST /render → queued job → mp4 URL + webhook. The same primitive SaaS renderers charge per render, MIT and on your own compute.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "motioncore-server": "./dist/cli.js"
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@motioncore/bundler": "workspace:*",
+    "@motioncore/core": "workspace:*",
+    "@motioncore/encoder": "workspace:*",
+    "@motioncore/logger": "workspace:*",
+    "@motioncore/renderer": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0"
+  }
+}

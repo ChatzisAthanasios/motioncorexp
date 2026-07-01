@@ -1,0 +1,51 @@
+[
+  {
+    "text": "Cinematic",
+    "startMs": 300,
+    "endMs": 720,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": " video,",
+    "startMs": 800,
+    "endMs": 1220,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": " edited",
+    "startMs": 1300,
+    "endMs": 1720,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": " to",
+    "startMs": 1800,
+    "endMs": 2220,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": " a",
+    "startMs": 2300,
+    "endMs": 2720,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": " locked",
+    "startMs": 2800,
+    "endMs": 3220,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": " voiceover.",
+    "startMs": 3300,
+    "endMs": 3720,
+    "timestampMs": null,
+    "confidence": null
+  }
+]

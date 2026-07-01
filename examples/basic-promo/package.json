@@ -3,13 +3,17 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Phase 0 reference composition. Uses raw interpolate() (motion-kernel does not exist yet).",
+  "description": "Reference compositions: promo/showcase (v1) and the v2 editorial spine — explainer (VO + captions + b-roll), tiny (batch/matrix).",
   "scripts": {
     "render": "motioncore render promo out.mp4",
+    "render:explainer": "motioncore render explainer explainer-out.mp4",
+    "render:matrix": "motioncore render tiny --matrix rows.csv --aspect 16:9,9:16 --out-dir batch-out",
     "list": "motioncore list"
   },
   "dependencies": {
+    "@motioncore/captions": "workspace:*",
     "@motioncore/core": "workspace:*",
+    "@motioncore/media": "workspace:*",
     "@motioncore/motion-kernel": "workspace:*",
     "react": "18.3.1",
     "react-dom": "18.3.1"

@@ -1,0 +1,26 @@
+{
+  "name": "@motioncore/tts",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Node TTS adapters for Motioncore build steps: ElevenLabs / OpenAI / PlayHT → WAV (via .env keys). Motioncore ships thin adapters, never hosts TTS.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@motioncore/data",
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Data-source adapters for Motioncore batch render: CSV / JSON / Google Sheets / Airtable → rows → inputProps.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0"
+  }
+}

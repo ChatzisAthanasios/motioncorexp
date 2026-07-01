@@ -4,7 +4,9 @@ import { readFile, writeFile, mkdtemp, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
+import { extractVideoFrame } from '@motioncore/encoder';
 
 export interface BundleOptions {
   entryPoint: string;
@@ -97,10 +99,61 @@ export async function bundle(opts: BundleOptions): Promise<BundleResult> {
 
   const publicDir = opts.publicDir && existsSync(opts.publicDir) ? opts.publicDir : undefined;
 
+  // Frame-extraction cache (SPEC-EDITORIAL §3.8): <OffthreadVideo> requests an exact
+  // source frame as an <img>; we extract it out-of-process via ffmpeg and cache the
+  // PNG by (src, t) so parallel chunks requesting the same frame get byte-identical
+  // bytes and re-extraction is skipped. The promise cache also collapses concurrent
+  // identical requests into one ffmpeg run.
+  const framesDir = path.join(out, '__frames__');
+  const framePromises = new Map<string, Promise<string>>();
+
+  const extractOnce = (relSrc: string, t: number): Promise<string> => {
+    const key = `${relSrc}@${t.toFixed(6)}`;
+    const hit = framePromises.get(key);
+    if (hit) return hit;
+    const p = (async (): Promise<string> => {
+      if (!publicDir) throw new Error('No public dir configured for video extraction.');
+      const source = path.join(publicDir, relSrc.replace(/^\/+/, ''));
+      if (!existsSync(source)) throw new Error(`Video source not found: ${relSrc}`);
+      await mkdir(framesDir, { recursive: true });
+      const hash = crypto.createHash('sha1').update(key).digest('hex').slice(0, 16);
+      const outPath = path.join(framesDir, `${hash}.png`);
+      if (!existsSync(outPath)) {
+        await extractVideoFrame({ src: source, timeSeconds: t, outPath });
+      }
+      return outPath;
+    })();
+    framePromises.set(key, p);
+    p.catch(() => framePromises.delete(key));
+    return p;
+  };
+
   const server: Server = createServer(async (request, res) => {
     try {
-      const rawPath = (request.url ?? '/').split('?')[0] ?? '/';
-      const urlPath = decodeURIComponent(rawPath);
+      const url = new URL(request.url ?? '/', 'http://127.0.0.1');
+      const urlPath = decodeURIComponent(url.pathname);
+
+      if (urlPath === '/__motioncore_frame') {
+        const src = url.searchParams.get('src');
+        const t = Number(url.searchParams.get('t') ?? '0');
+        if (!src) {
+          res.statusCode = 400;
+          res.end('missing src');
+          return;
+        }
+        try {
+          const outPath = await extractOnce(src, Number.isFinite(t) ? t : 0);
+          const data = await readFile(outPath);
+          res.setHeader('Content-Type', 'image/png');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(data);
+        } catch (err) {
+          res.statusCode = 500;
+          res.end(`frame extract failed: ${String(err)}`);
+        }
+        return;
+      }
+
       const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
       let file = path.join(out, rel);
       if (!existsSync(file) && publicDir) file = path.join(publicDir, rel);
@@ -148,6 +201,16 @@ function contentType(file: string): string {
     case '.webp': return 'image/webp';
     case '.woff2': return 'font/woff2';
     case '.woff': return 'font/woff';
+    case '.mp3': return 'audio/mpeg';
+    case '.wav': return 'audio/wav';
+    case '.m4a':
+    case '.aac': return 'audio/aac';
+    case '.ogg': return 'audio/ogg';
+    case '.flac': return 'audio/flac';
+    case '.mp4':
+    case '.m4v': return 'video/mp4';
+    case '.webm': return 'video/webm';
+    case '.mov': return 'video/quicktime';
     default: return 'application/octet-stream';
   }
 }

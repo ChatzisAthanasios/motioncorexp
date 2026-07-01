@@ -14,10 +14,14 @@
   },
   "dependencies": {
     "@motioncore/bundler": "workspace:*",
+    "@motioncore/captions": "workspace:*",
+    "@motioncore/core": "workspace:*",
+    "@motioncore/data": "workspace:*",
     "@motioncore/encoder": "workspace:*",
     "@motioncore/logger": "workspace:*",
     "@motioncore/renderer": "workspace:*",
     "@motioncore/studio": "workspace:*",
-    "commander": "^12.1.0"
+    "commander": "^12.1.0",
+    "ffmpeg-static": "^5.2.0"
   }
 }
