@@ -560,6 +560,16 @@ Pass `{ "lang": "el" }` (or a currency/timezone) in props and branch your copy. 
 - **ffmpeg:** fetch the binary manually with a tool that uses the OS trust store (e.g. PowerShell `Invoke-WebRequest`) and drop it at `node_modules/.pnpm/ffmpeg-static@*/node_modules/ffmpeg-static/ffmpeg.exe`.
 - **Clean fix:** `export NODE_EXTRA_CA_CERTS=/path/to/corp-root-store.pem`.
 
+### Chrome aborts on launch in CI or Docker (`Received signal 6` / SIGABRT)
+
+Containers and CI runners (e.g. GitHub Actions) often restrict the user namespaces Chrome's sandbox needs, so it aborts the moment it launches. In a trusted environment, disable the sandbox via the extra-args hook:
+
+```bash
+export MOTIONCORE_CHROME_ARGS="--no-sandbox --disable-setuid-sandbox"
+```
+
+`MOTIONCORE_CHROME_ARGS` (space-separated) is appended to the Chromium launch flags. These are process-isolation flags — they don't change rendered pixels, so determinism is unaffected.
+
 ### `turbo` fails to launch (`exit 0xC0000135`)
 
 A missing-DLL error (often a missing VC++ redistributable) on some Windows boxes. The root `build`/`typecheck` scripts already use `pnpm -r run …` instead of turbo; `pnpm build:turbo` remains for when turbo is healthy.

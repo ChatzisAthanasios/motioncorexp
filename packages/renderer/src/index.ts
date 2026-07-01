@@ -114,9 +114,21 @@ async function resolveChrome(): Promise<string> {
   return executablePath;
 }
 
+/**
+ * Extra Chromium flags appended after DETERMINISM_FLAGS, parsed from the
+ * MOTIONCORE_CHROME_ARGS env var (space-separated). Use it to pass
+ * `--no-sandbox` in CI/containers where Chrome's sandbox cannot initialize —
+ * a root or user-namespace-restricted runner otherwise aborts on launch
+ * (SIGABRT). These are process-isolation flags and do not affect rendered
+ * pixels, so determinism is preserved.
+ */
+function extraChromeArgs(): string[] {
+  return (process.env.MOTIONCORE_CHROME_ARGS ?? '').split(/\s+/).filter(Boolean);
+}
+
 async function launchBrowser(): Promise<Browser> {
   const executablePath = await resolveChrome();
-  return puppeteer.launch({ executablePath, headless: true, args: DETERMINISM_FLAGS });
+  return puppeteer.launch({ executablePath, headless: true, args: [...DETERMINISM_FLAGS, ...extraChromeArgs()] });
 }
 
 const READY_PREDICATE = '!!(window.__motioncore && window.__motioncore.getCompositions && window.__motioncore.getBarrierState)';

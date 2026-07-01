@@ -58,9 +58,13 @@ jobs:
       - name: Render basic-promo (the living smoke test, SPEC §16)
         env:
           MOTIONCORE_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          # GitHub runners restrict user namespaces, so Chrome's sandbox aborts
+          # (SIGABRT) on launch — disable it in this trusted CI context.
+          MOTIONCORE_CHROME_ARGS: --no-sandbox --disable-setuid-sandbox
           FFMPEG_BIN: /usr/bin/ffmpeg
         run: pnpm --filter @motioncore/example-basic-promo exec motioncore render promo /tmp/promo.mp4
       - name: Determinism gate — concurrency 1 vs 8 must be frame-identical (SPEC §9.3)
         env:
           MOTIONCORE_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          MOTIONCORE_CHROME_ARGS: --no-sandbox --disable-setuid-sandbox
         run: pnpm continuity
