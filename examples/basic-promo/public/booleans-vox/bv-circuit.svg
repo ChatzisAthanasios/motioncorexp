@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="paper2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ece6d7"/>
+      <stop offset="1" stop-color="#d2cbba"/>
+    </linearGradient>
+    <radialGradient id="vig2" cx="54%" cy="46%" r="74%">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1c150d" stop-opacity="0.34"/>
+    </radialGradient>
+    <pattern id="ht2" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">
+      <circle cx="4" cy="4" r="2.3" fill="#17171a" fill-opacity="0.10"/>
+    </pattern>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#paper2)"/>
+
+  <!-- circuit traces radiating from a node (network / consensus motif) -->
+  <g stroke="#17171a" stroke-opacity="0.16" stroke-width="4" fill="none">
+    <path d="M960 540 H300 V220"/>
+    <path d="M960 540 H1620 V860"/>
+    <path d="M960 540 V120"/>
+    <path d="M960 540 V960 H1360"/>
+    <path d="M960 540 L560 900"/>
+    <path d="M960 540 L1400 200"/>
+  </g>
+  <g fill="#2a7de1" fill-opacity="0.22">
+    <circle cx="300" cy="220" r="16"/>
+    <circle cx="1620" cy="860" r="16"/>
+    <circle cx="960" cy="120" r="16"/>
+    <circle cx="1360" cy="960" r="16"/>
+    <circle cx="560" cy="900" r="16"/>
+    <circle cx="1400" cy="200" r="16"/>
+  </g>
+  <circle cx="960" cy="540" r="120" fill="#e5352b" fill-opacity="0.12"/>
+  <circle cx="960" cy="540" r="120" fill="none" stroke="#e5352b" stroke-opacity="0.4" stroke-width="6"/>
+  <text x="960" y="566" text-anchor="middle" font-family="Consolas, monospace" font-size="70" font-weight="800" fill="#17171a" fill-opacity="0.34">1 / 0</text>
+
+  <rect width="1920" height="1080" fill="url(#ht2)"/>
+  <rect width="1920" height="1080" fill="url(#vig2)"/>
+</svg>

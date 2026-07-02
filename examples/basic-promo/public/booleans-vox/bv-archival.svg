@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efe9db"/>
+      <stop offset="1" stop-color="#d7d0c0"/>
+    </linearGradient>
+    <radialGradient id="vig" cx="46%" cy="40%" r="72%">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#20160c" stop-opacity="0.32"/>
+    </radialGradient>
+    <pattern id="ht" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(14)">
+      <circle cx="4" cy="4" r="2.3" fill="#17171a" fill-opacity="0.11"/>
+    </pattern>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#paper)"/>
+
+  <!-- ghosted hex ledger rows (archival "document" texture) -->
+  <g font-family="Consolas, 'Courier New', monospace" font-size="92" font-weight="700" fill="#17171a" fill-opacity="0.055">
+    <text x="70" y="180">0x01  0xFF  [ ]  0x80  0x0100</text>
+    <text x="70" y="330">TRUE  TRUE  FALSE  FALSE  TRUE</text>
+    <text x="70" y="480">01001000 11111111 00000000</text>
+    <text x="70" y="630">push · pop · verify · equal</text>
+    <text x="70" y="780">0x02 0x03 OP_ADD -> 0x05</text>
+    <text x="70" y="930">not empty · not negative zero</text>
+  </g>
+
+  <!-- a struck coin, duotone -->
+  <g transform="translate(1440,548)">
+    <circle r="250" fill="#e5352b" fill-opacity="0.10"/>
+    <circle r="250" fill="none" stroke="#e5352b" stroke-opacity="0.42" stroke-width="7"/>
+    <circle r="205" fill="none" stroke="#17171a" stroke-opacity="0.20" stroke-width="3" stroke-dasharray="6 10"/>
+    <text x="0" y="118" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="330" font-weight="700" fill="#17171a" fill-opacity="0.30">&#8383;</text>
+  </g>
+
+  <rect width="1920" height="1080" fill="url(#ht)"/>
+  <rect width="1920" height="1080" fill="url(#vig)"/>
+</svg>

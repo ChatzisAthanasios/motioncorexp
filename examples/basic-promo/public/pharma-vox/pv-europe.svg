@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="paperE" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efe9db"/>
+      <stop offset="1" stop-color="#d6cfbe"/>
+    </linearGradient>
+    <radialGradient id="vigE" cx="52%" cy="46%" r="74%">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0e1f47" stop-opacity="0.32"/>
+    </radialGradient>
+    <pattern id="htE" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-9)">
+      <circle cx="4" cy="4" r="2.3" fill="#0e1f47" fill-opacity="0.09"/>
+    </pattern>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#paperE)"/>
+
+  <!-- faint meridian / parallel grid (a "world" bed) -->
+  <g stroke="#0e1f47" stroke-opacity="0.08" stroke-width="3" fill="none">
+    <path d="M120 300 Q960 240 1800 300"/>
+    <path d="M120 540 Q960 480 1800 540"/>
+    <path d="M120 780 Q960 720 1800 780"/>
+    <path d="M480 120 Q540 540 480 960"/>
+    <path d="M960 120 Q960 540 960 960"/>
+    <path d="M1440 120 Q1380 540 1440 960"/>
+  </g>
+
+  <!-- trade-route fan from a Greece hub to export destinations -->
+  <g stroke="#1f9e8a" stroke-opacity="0.34" stroke-width="5" fill="none">
+    <path d="M720 600 Q740 420 900 330"/>
+    <path d="M720 600 Q760 470 860 400"/>
+    <path d="M720 600 Q600 430 560 360"/>
+    <path d="M720 600 Q900 640 1020 650"/>
+    <path d="M720 600 Q560 400 470 300"/>
+  </g>
+  <!-- one long-haul gold arc to the USA (largest market) -->
+  <path d="M720 600 Q440 330 220 470" stroke="#e0a92e" stroke-opacity="0.5" stroke-width="6" fill="none" stroke-dasharray="2 12" stroke-linecap="round"/>
+
+  <!-- destination nodes -->
+  <g fill="#0e1f47" fill-opacity="0.26">
+    <circle cx="900" cy="330" r="14"/>
+    <circle cx="860" cy="400" r="12"/>
+    <circle cx="560" cy="360" r="12"/>
+    <circle cx="1020" cy="650" r="12"/>
+    <circle cx="470" cy="300" r="12"/>
+    <circle cx="220" cy="470" r="14"/>
+  </g>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="34" font-weight="700" fill="#0e1f47" fill-opacity="0.20">
+    <text x="922" y="322">DE</text>
+    <text x="882" y="392">AT</text>
+    <text x="582" y="352">FR</text>
+    <text x="1042" y="658">CY</text>
+    <text x="492" y="292">UK</text>
+    <text x="242" y="462">US</text>
+  </g>
+
+  <!-- Greece hub -->
+  <circle cx="720" cy="600" r="30" fill="#e0a92e" fill-opacity="0.24"/>
+  <circle cx="720" cy="600" r="30" fill="none" stroke="#e0a92e" stroke-opacity="0.6" stroke-width="6"/>
+  <text x="720" y="612" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="30" font-weight="800" fill="#0e1f47" fill-opacity="0.38">GR</text>
+
+  <!-- faint Rx apothecary glyph, right side -->
+  <g transform="translate(1520,560)" font-family="Georgia, 'Times New Roman', serif" fill="#0e1f47" fill-opacity="0.10">
+    <text x="0" y="0" text-anchor="middle" font-size="360" font-weight="700">&#8478;</text>
+  </g>
+
+  <!-- ghosted ledger rows -->
+  <g font-family="Consolas, 'Courier New', monospace" font-size="66" font-weight="700" fill="#0e1f47" fill-opacity="0.05">
+    <text x="70" y="930">CPhI · GMP · CDMO · 60–96 χώρες · Παρατηρητήριο Εξωστρέφειας</text>
+  </g>
+
+  <rect width="1920" height="1080" fill="url(#htE)"/>
+  <rect width="1920" height="1080" fill="url(#vigE)"/>
+</svg>

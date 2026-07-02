@@ -12,9 +12,12 @@
   },
   "dependencies": {
     "@motioncore/captions": "workspace:*",
+    "@motioncore/charts": "workspace:*",
     "@motioncore/core": "workspace:*",
+    "@motioncore/maps": "workspace:*",
     "@motioncore/media": "workspace:*",
     "@motioncore/motion-kernel": "workspace:*",
+    "@motioncore/transitions": "workspace:*",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

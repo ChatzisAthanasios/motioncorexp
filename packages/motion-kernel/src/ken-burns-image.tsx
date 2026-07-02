@@ -34,21 +34,28 @@ export function KenBurnsImage({
   const [handle] = useState(() => delayRender(`KenBurnsImage: ${src}`));
 
   useEffect(() => {
+    // Release the barrier exactly once — on image load/error OR on unmount. Releasing
+    // on unmount is essential for chunked/parallel rendering: a worker cold-loads the
+    // bundle at frame 0 (mounting this image) and then SEEKS to its chunk, unmounting
+    // this instance before `load` fires. Without the unmount release the delayRender
+    // handle leaks and the whole chunk's barrier times out (SPEC §3.8 async-gate rule).
+    let released = false;
+    const release = (): void => {
+      if (released) return;
+      released = true;
+      continueRender(handle);
+    };
     const img = imgRef.current;
-    if (!img) {
-      continueRender(handle);
+    if (!img || (img.complete && img.naturalWidth > 0)) {
+      release();
       return;
     }
-    if (img.complete && img.naturalWidth > 0) {
-      continueRender(handle);
-      return;
-    }
-    const done = () => continueRender(handle);
-    img.addEventListener('load', done);
-    img.addEventListener('error', done);
+    img.addEventListener('load', release);
+    img.addEventListener('error', release);
     return () => {
-      img.removeEventListener('load', done);
-      img.removeEventListener('error', done);
+      img.removeEventListener('load', release);
+      img.removeEventListener('error', release);
+      release();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="paperM" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0eadc"/>
+      <stop offset="1" stop-color="#d9d2c1"/>
+    </linearGradient>
+    <radialGradient id="vigM" cx="44%" cy="40%" r="74%">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0e1f47" stop-opacity="0.30"/>
+    </radialGradient>
+    <pattern id="htM" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+      <circle cx="4" cy="4" r="2.3" fill="#0e1f47" fill-opacity="0.10"/>
+    </pattern>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#paperM)"/>
+
+  <!-- ghosted pharma ledger rows (archival "dossier" texture) -->
+  <g font-family="Consolas, 'Courier New', monospace" font-size="80" font-weight="700" fill="#0e1f47" fill-opacity="0.055">
+    <text x="70" y="170">HS 3004 · HS 3002 · HS 3003 · NACE C21</text>
+    <text x="70" y="310">GMP · GDP · FMD · EMVS · QP</text>
+    <text x="70" y="450">γενόσημα · ενέσιμα · CDMO · βιο-ομοειδή</text>
+    <text x="70" y="590">παραγωγή 34%  ·  επανεξαγωγές 66%</text>
+    <text x="70" y="730">EMA · FDA · MHRA · WHO PQ · Bolar 8+1</text>
+    <text x="70" y="870">C17H19NO3 · C9H8O4 · Rx · $3.04B</text>
+  </g>
+
+  <!-- aromatic ring molecule motif (duotone), upper-right -->
+  <g transform="translate(1450,520)">
+    <circle r="255" fill="#1f9e8a" fill-opacity="0.08"/>
+    <!-- external bonds + atom nodes -->
+    <g stroke="#0e1f47" stroke-opacity="0.30" stroke-width="6" fill="none">
+      <line x1="80" y1="138.6" x2="107.5" y2="186.3"/>
+      <line x1="-160" y1="0" x2="-215" y2="0"/>
+      <line x1="80" y1="-138.6" x2="107.5" y2="-186.3"/>
+    </g>
+    <g fill="#e0a92e" fill-opacity="0.42">
+      <circle cx="107.5" cy="186.3" r="20"/>
+      <circle cx="-215" cy="0" r="20"/>
+      <circle cx="107.5" cy="-186.3" r="20"/>
+    </g>
+    <!-- hexagon ring + aromatic inner circle -->
+    <polygon points="160,0 80,138.6 -80,138.6 -160,0 -80,-138.6 80,-138.6"
+             fill="none" stroke="#1f9e8a" stroke-opacity="0.55" stroke-width="9"/>
+    <circle r="92" fill="none" stroke="#1f9e8a" stroke-opacity="0.42" stroke-width="6"/>
+  </g>
+
+  <!-- capsule pill motif, lower-right -->
+  <g transform="translate(1330,830) rotate(-24)">
+    <rect x="-150" y="-46" width="300" height="92" rx="46" fill="#0e1f47" fill-opacity="0.10"/>
+    <rect x="-150" y="-46" width="300" height="92" rx="46" fill="none" stroke="#0e1f47" stroke-opacity="0.28" stroke-width="5"/>
+    <path d="M0 -46 V46" stroke="#0e1f47" stroke-opacity="0.22" stroke-width="5"/>
+    <rect x="-150" y="-46" width="150" height="92" rx="46" fill="#e0a92e" fill-opacity="0.18"/>
+  </g>
+
+  <rect width="1920" height="1080" fill="url(#htM)"/>
+  <rect width="1920" height="1080" fill="url(#vigM)"/>
+</svg>

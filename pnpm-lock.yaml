@@ -47,15 +47,24 @@ importers:
       '@motioncore/captions':
         specifier: workspace:*
         version: link:../../packages/captions
+      '@motioncore/charts':
+        specifier: workspace:*
+        version: link:../../packages/charts
       '@motioncore/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@motioncore/maps':
+        specifier: workspace:*
+        version: link:../../packages/maps
       '@motioncore/media':
         specifier: workspace:*
         version: link:../../packages/media
       '@motioncore/motion-kernel':
         specifier: workspace:*
         version: link:../../packages/motion-kernel
+      '@motioncore/transitions':
+        specifier: workspace:*
+        version: link:../../packages/transitions
       react:
         specifier: 18.3.1
         version: 18.3.1
