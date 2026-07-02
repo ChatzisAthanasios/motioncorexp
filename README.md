@@ -1,15 +1,3 @@
-<!--
-  ════════════════════════════════════════════════════════════════════════
-  README structured with the AIDA method:
-    • ATTENTION  — banner, one-line value prop, badges, output gallery
-    • INTEREST   — "Why motioncore", the 30-second example, the motion kernel
-    • DESIRE     — positioning vs the field, comparison table, use cases, proof
-    • ACTION     — quickstart, CLI, docs/community CTAs
-  Stage markers are HTML comments so the rendered page stays clean.
-  ════════════════════════════════════════════════════════════════════════
--->
-
-<!-- ───────────────────────── AIDA: ATTENTION ───────────────────────── -->
 <div align="center">
 
 <img src="./.github/assets/banner.svg" alt="motioncore — programmatic video in React, premium by default" width="100%" />
@@ -40,9 +28,7 @@ Motioncore is a programmatic video framework: frame-pure React components, headl
 <a href="#-quickstart"><b>Quickstart</b></a> ·
 <a href="#-the-motion-kernel"><b>Motion kernel</b></a> ·
 <a href="#-how-it-works"><b>How it works</b></a> ·
-<a href="./GUIDE.md"><b>Guide</b></a> ·
-<a href="./IMPROVEMENTS.md"><b>Roadmap</b></a> ·
-<a href="./SPEC.md"><b>Spec</b></a>
+<a href="./GUIDE.md"><b>Guide</b></a>
 </p>
 
 </div>
@@ -66,7 +52,6 @@ Motioncore is a programmatic video framework: frame-pure React components, headl
 
 <p align="center"><sub>Top + bottom-left: the 36-second <code>lanari</code> film. Bottom-right: the <code>promo</code> composition's <code>AnimatedCounter</code>. Both are built with <b>only</b> motion-kernel components.</sub></p>
 
-<!-- ───────────────────────── AIDA: INTEREST ───────────────────────── -->
 ## Why motioncore?
 
 Three claims, each falsifiable — check them yourself:
@@ -77,7 +62,6 @@ Three claims, each falsifiable — check them yourself:
 
 > **The design thesis, pinned at the top of the kernel:** *"If a component looks unfinished when used with only its required props, that is a defect in the component, not a documentation gap."*
 
-<!-- ───────────────────────── AIDA: ACTION (placed early on purpose) ───────────────────────── -->
 ## ⚡ Quickstart
 
 ```bash
@@ -132,7 +116,6 @@ motioncore studio                        # live preview while you edit
 
 → Full walkthrough, every component, every prop: **[GUIDE.md](./GUIDE.md)**.
 
-<!-- ───────────────────────── AIDA: DESIRE ───────────────────────── -->
 ## 🧩 The motion kernel
 
 The pipeline (bundle → capture → encode) is **table stakes** — it must be *correct and boring*. The kernel is the product: choreographed easing, design tokens, and post-processing baked into primitive components so that **the floor of your output is "looks produced."**
@@ -186,7 +169,6 @@ Deterministic, data-driven, brand-exact video — the exact zone where generativ
 - **🌍 Localization** — the same composition in N languages, currencies, and timezones by swapping `inputProps`.
 - **🤖 The deterministic layer of an AI stack** — composite AI-generated clips (Runway/Veo/HeyGen) as B-roll under code-controlled, brand-exact captions, lower-thirds, charts, and disclaimers.
 
-<!-- ───────────────────────── AIDA: INTEREST (mechanics) ───────────────────────── -->
 ## 🔧 How it works
 
 ```mermaid
@@ -293,12 +275,9 @@ motioncore studio                  # real-time Player preview + HMR (--port, --e
 - **Reproducible (byte-exact) output requires Linux** — text antialiasing differs across OSes (Windows ClearType vs Linux FreeType vs macOS CoreText). Local dev and Studio work fine on Windows/macOS; pixel baselines are generated and asserted on Linux/CI. See [GUIDE → Determinism](./GUIDE.md#determinism--reproducibility).
 - On a corporate TLS-inspecting proxy, Node binary downloads (ffmpeg-static, chrome-headless-shell) can fail; set `MOTIONCORE_CHROME` and see [GUIDE → Troubleshooting](./GUIDE.md#troubleshooting).
 
-<!-- ───────────────────────── AIDA: ACTION (close) ───────────────────────── -->
-## 🗺️ Roadmap & contributing
+## 🤝 Contributing
 
-v1 (correct pipeline + premium defaults) is in. Next: a render **HTTP API** + batch templating, a scaffold CLI (`create-motioncore`), `OffthreadVideo`-style frame-accurate video import, a faster canvas/GPU capture path, hardened fonts/audio, an **MCP server** so coding agents can author and render compositions, and a cheap self-hostable distributed render. The full, prioritized, research-backed plan is in **[IMPROVEMENTS.md](./IMPROVEMENTS.md)**.
-
-Contributions welcome — start with [GUIDE.md](./GUIDE.md), pick anything in [IMPROVEMENTS.md](./IMPROVEMENTS.md), and open a PR. The determinism lint and `pnpm continuity` gate keep the core honest.
+Contributions are welcome — start with **[GUIDE.md](./GUIDE.md)** and open a PR. The determinism lint and the `pnpm continuity` gate keep the core honest, so every change stays byte-reproducible.
 
 <div align="center">
 
@@ -315,6 +294,6 @@ Contributions welcome — start with [GUIDE.md](./GUIDE.md), pick anything in [I
 
 <br/>
 
-**[Guide](./GUIDE.md) · [Roadmap](./IMPROVEMENTS.md) · [Spec](./SPEC.md)** — © 2026 motioncore · MIT
+**[Guide](./GUIDE.md)** — © 2026 motioncore · MIT
 
 </div>
