@@ -546,6 +546,30 @@ Pass `{ "lang": "el" }` (or a currency/timezone) in props and branch your copy. 
 
 `<AudioReactive>` + `bands.map(...)` for an EQ; gate the bars' height/glow on `b`. Full version in [`showcase.tsx`](./examples/basic-promo/src/showcase.tsx).
 
+### Harris-style map flyover (pre-rendered plates)
+
+The pragmatic path to the Johnny Harris / Vox 3D-globe flyover — no 3D engine in the composition, so determinism is free:
+
+1. **Render the plate.** In [Google Earth Studio](https://earth.google.com/studio/) (free, browser-based), animate the camera move — orbit, dolly-in, reveal — at your composition's exact fps and resolution, and export the image sequence. Encode it to an mp4 (`ffmpeg -framerate 30 -i frame_%03d.jpeg -c:v libx264 -pix_fmt yuv420p plate.mp4`) and drop it under `public/plates/`.
+2. **Track the features.** For each landmark you want to label, note its on-screen position at a handful of frames (Earth Studio's *Track Point* feature overlays exact coordinates; eyeballing 4–6 keyframes in the preview also works — the sampler smoothstep-eases between them).
+3. **Composite deterministically.** `<Flyover>` plays the plate via `<OffthreadVideo>` (exact ffmpeg-extracted frames, byte-identical across chunks) and `<FlyoverLabel>` pins 2.5D labels to the tracked points with translate/opacity only — text never scales, so the chunk-continuity rule holds.
+
+```tsx
+import { Flyover, FlyoverLabel } from '@motioncore/media';
+
+const acropolis = [
+  { at: 0, x: 640, y: 520 },
+  { at: 60, x: 588, y: 402 },
+  { at: 120, x: 512, y: 300, opacity: 0 },  // fades as it drifts off-frame
+];
+
+<Flyover src={staticFile('plates/athens-orbit.mp4')}>
+  <FlyoverLabel label="ACROPOLIS" track={acropolis} at={20} />
+</Flyover>
+```
+
+The ambitious follow-up — a deterministic three.js globe rendered in-composition — is tracked in the roadmap (SPEC §2.4 v2 / P4.4); plates cover the editorial use case today.
+
 ---
 
 ## 12. Troubleshooting

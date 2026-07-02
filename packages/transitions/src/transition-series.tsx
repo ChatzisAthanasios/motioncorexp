@@ -128,6 +128,17 @@ export function TransitionSeries({ children, style }: TransitionSeriesProps) {
           </Sequence>
         );
       })}
+
+      {/* Presentation overlays (film burns, light leaks) sit above both scenes
+          during their overlap window. */}
+      {transitions.map((tr, i) => {
+        if (!tr.presentation.overlay || !layout[i + 1]) return null;
+        const d = tr.timing.getDurationInFrames(fps);
+        const start = layout[i + 1]!.start;
+        if (frame < start || frame >= start + d) return null;
+        const css = tr.presentation.overlay(tr.timing.getProgress(frame - start, fps));
+        return <div key={`ov-${i}`} style={{ position: 'absolute', inset: 0, zIndex: scenes.length + 1, pointerEvents: 'none', ...css }} />;
+      })}
     </div>
   );
 }

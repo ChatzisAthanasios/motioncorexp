@@ -6,6 +6,12 @@ import type { CSSProperties } from 'react';
 export interface Presentation {
   enter: (p: number) => CSSProperties;
   exit: (p: number) => CSSProperties;
+  /**
+   * Optional full-bleed layer <TransitionSeries> renders ABOVE both scenes during
+   * the overlap — how film burns and light leaks put their flash on top of the cut.
+   * Return the CSS for a plain absolutely-positioned div (background/opacity/blend).
+   */
+  overlay?: (p: number) => CSSProperties;
 }
 
 export type Direction = 'from-left' | 'from-right' | 'from-top' | 'from-bottom';
@@ -82,5 +88,50 @@ export function morph(): Presentation {
   return {
     enter: (p) => ({ opacity: p, transform: `scale(${1.04 - 0.04 * p})` }),
     exit: (p) => ({ opacity: 1 - p, transform: `scale(${1 - 0.04 * p})` }),
+  };
+}
+
+/** Opacity bell that peaks at mid-transition — 0 at both edges so the flash never pops in. */
+const bell = (p: number): number => Math.sin(Math.min(1, Math.max(0, p)) * Math.PI);
+
+/**
+ * Film burn (Tier 2) — the outgoing shot overexposes into a warm flash that peaks
+ * mid-cut and reveals the incoming shot as it cools. Pure CSS (brightness + a
+ * gradient overlay), deterministic.
+ */
+export function filmBurn(): Presentation {
+  return {
+    enter: (p) => ({
+      opacity: p < 0.35 ? 0 : (p - 0.35) / 0.65,
+      filter: `brightness(${1 + 1.6 * bell(p)}) sepia(${0.45 * bell(p)})`,
+    }),
+    exit: (p) => ({
+      opacity: p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4,
+      filter: `brightness(${1 + 2.2 * bell(p)}) sepia(${0.5 * bell(p)})`,
+    }),
+    overlay: (p) => ({
+      background: `radial-gradient(circle at ${30 + 40 * p}% 60%, rgba(255,180,60,0.95) 0%, rgba(255,90,20,0.55) 35%, rgba(120,20,0,0) 72%)`,
+      opacity: bell(p),
+      mixBlendMode: 'screen',
+    }),
+  };
+}
+
+/**
+ * Light leak (Tier 2) — a soft diagonal amber streak sweeps across the cut under a
+ * gentle cross-fade; subtler than filmBurn. Deterministic CSS gradients only.
+ */
+export function lightLeak(): Presentation {
+  return {
+    enter: (p) => ({ opacity: p }),
+    exit: (p) => ({ opacity: 1 - p, filter: `brightness(${1 + 0.35 * bell(p)})` }),
+    overlay: (p) => ({
+      background: [
+        `linear-gradient(112deg, rgba(255,150,80,0) ${-35 + 120 * p}%, rgba(255,170,90,0.75) ${-5 + 120 * p}%, rgba(255,90,120,0.4) ${20 + 120 * p}%, rgba(255,150,80,0) ${45 + 120 * p}%)`,
+        `radial-gradient(circle at ${100 - 80 * p}% 15%, rgba(255,220,160,0.5) 0%, rgba(255,220,160,0) 45%)`,
+      ].join(', '),
+      opacity: bell(p),
+      mixBlendMode: 'screen',
+    }),
   };
 }

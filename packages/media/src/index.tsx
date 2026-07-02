@@ -10,7 +10,7 @@
 // HeyGen) and stock footage as deterministic layers UNDER code-controlled captions,
 // data, and brand — "own the parts AI gets wrong."
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useCurrentFrame, useVideoConfig, delayRender, continueRender, isRendering } from '@motioncore/core';
 
 export interface OffthreadVideoProps {
@@ -121,3 +121,157 @@ export function OffthreadVideo({ src, startFrom = 0, playbackRate = 1, fit = 'co
  */
 export const AIClip = OffthreadVideo;
 export type AIClipProps = OffthreadVideoProps;
+
+// ─── Flyover (Tier 3) — pre-rendered globe plates + camera-tracked labels ─────
+//
+// The pragmatic path to the Johnny Harris 3D-flyover look: render the camera move
+// in Google Earth Studio (or any 3D tool) to an mp4 "plate", composite it as a
+// deterministic layer via <OffthreadVideo>, and pin 2.5D labels to terrain
+// features with screen-space tracks exported from the same camera. Labels move
+// with translate/opacity ONLY (no scale) so text stays chunk-deterministic.
+// See GUIDE.md §11 "Harris-style map flyover" for the full pipeline.
+
+export interface FlyoverTrackPoint {
+  /** Composition frame (relative to the enclosing Sequence / the Flyover start). */
+  at: number;
+  /** Screen position in composition px (where the tracked feature sits on the plate). */
+  x: number;
+  y: number;
+  /** Optional per-keyframe opacity (fade a label out as it leaves frame). */
+  opacity?: number;
+}
+
+export interface FlyoverProps extends OffthreadVideoProps {
+  children?: ReactNode;
+}
+
+/**
+ * A flyover shot: the pre-rendered plate underneath, tracked overlays on top.
+ *
+ *   <Flyover src={staticFile('plates/athens-orbit.mp4')}>
+ *     <FlyoverLabel label="ACROPOLIS" track={acropolisTrack} />
+ *   </Flyover>
+ */
+export function Flyover({ children, ...video }: FlyoverProps) {
+  return (
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+      <OffthreadVideo {...video} />
+      {children}
+    </div>
+  );
+}
+
+const smoothstep = (t: number): number => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+function sampleTrack(track: FlyoverTrackPoint[], frame: number): { x: number; y: number; opacity: number } {
+  if (track.length === 0) return { x: 0, y: 0, opacity: 0 };
+  const first = track[0]!;
+  if (frame <= first.at) return { x: first.x, y: first.y, opacity: first.opacity ?? 1 };
+  const last = track[track.length - 1]!;
+  if (frame >= last.at) return { x: last.x, y: last.y, opacity: last.opacity ?? 1 };
+  for (let i = 0; i < track.length - 1; i++) {
+    const a = track[i]!;
+    const b = track[i + 1]!;
+    if (frame >= a.at && frame <= b.at) {
+      const t = smoothstep((frame - a.at) / (b.at - a.at || 1));
+      return {
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+        opacity: (a.opacity ?? 1) + ((b.opacity ?? 1) - (a.opacity ?? 1)) * t,
+      };
+    }
+  }
+  return { x: last.x, y: last.y, opacity: last.opacity ?? 1 };
+}
+
+export interface FlyoverLabelProps {
+  /** Screen-space keyframes of the tracked feature (sparse is fine — smoothstep-eased). */
+  track: FlyoverTrackPoint[];
+  /** Label text for the default pill. Ignored when children are given. */
+  label?: string;
+  color?: string;
+  /** Frame the label fades in. Default: the first track keyframe. */
+  at?: number;
+  /** Fade-in length in frames. Default 10. */
+  fadeFrames?: number;
+  /** Stem height in px between the anchor dot and the pill. Default 34. */
+  stemHeight?: number;
+  /** Custom overlay (replaces dot+stem+pill) anchored at the tracked point. */
+  children?: ReactNode;
+  style?: CSSProperties;
+}
+
+/**
+ * A 2.5D label glued to a terrain feature on the plate — anchor dot, stem, pill
+ * (or your own children). Driven purely by the frame from its keyframe track.
+ *
+ * The default visual is a single SVG (like <Pin>/<Route> in @motioncore/maps):
+ * HTML rounded/shadowed boxes moving under transform rasterize at chunk-dependent
+ * phases (fresh vs warmed contexts disagree by ±1 AA pixel); inline SVG geometry
+ * paints identically everywhere. Translate/opacity only — never scale — so any
+ * text obeys the determinism rule.
+ */
+export function FlyoverLabel({
+  track,
+  label,
+  color = '#ffb454',
+  at,
+  fadeFrames = 10,
+  stemHeight = 34,
+  children,
+  style,
+}: FlyoverLabelProps) {
+  const frame = useCurrentFrame();
+  const p = sampleTrack(track, frame);
+  const start = at ?? track[0]?.at ?? 0;
+  const fadeIn = Math.min(1, Math.max(0, (frame - start) / Math.max(1, fadeFrames)));
+  const opacity = p.opacity * smoothstep(fadeIn);
+  if (opacity <= 0) return null;
+
+  if (children) {
+    return (
+      <div style={{ position: 'absolute', left: 0, top: 0, transform: `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px)`, opacity, pointerEvents: 'none', ...style }}>
+        {children}
+      </div>
+    );
+  }
+
+  const text = label ?? '';
+  const fontSize = 22;
+  // No DOM measurement (that would be nondeterministic across chunks) — estimate
+  // the pill from the glyph count; Inter Bold uppercase runs ≈ 0.68em per char.
+  const pillW = Math.round(text.length * fontSize * 0.68 + 26);
+  const pillH = 36;
+  const pillBottom = -(stemHeight + 3);
+
+  return (
+    <svg
+      width={1}
+      height={1}
+      style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', pointerEvents: 'none', opacity, ...style }}
+      aria-hidden={label ? undefined : true}
+    >
+      <g transform={`translate(${p.x.toFixed(2)},${p.y.toFixed(2)})`}>
+        <circle r={5} fill={color} stroke="rgba(0,0,0,0.35)" strokeWidth={3} />
+        <line x1={0} y1={-5} x2={0} y2={pillBottom} stroke={color} strokeWidth={2} />
+        <rect x={-pillW / 2} y={pillBottom - pillH} width={pillW} height={pillH} rx={6} fill="rgba(5, 7, 13, 0.72)" stroke={color} strokeWidth={1.5} />
+        <text
+          x={0}
+          y={pillBottom - pillH / 2}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="#fff"
+          fontFamily="Inter, sans-serif"
+          fontSize={fontSize}
+          fontWeight={700}
+          letterSpacing="0.08em"
+        >
+          {text}
+        </text>
+      </g>
+    </svg>
+  );
+}

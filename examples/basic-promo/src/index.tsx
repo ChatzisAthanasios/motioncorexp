@@ -7,6 +7,15 @@ import './showcase';
 import './explainer';
 // Phase E batch/matrix acceptance composition (registers the `tiny` id as a side effect).
 import './tiny';
+// Glossary explainers, each inspired by a famous YouTube animated-explainer style.
+import './sha256'; // Kurzgesagt — SHA-256 (one-way hash)
+import './cscriptnum'; // 3Blue1Brown — CScriptNum (integer encoding)
+import './multisig'; // TED-Ed — OP_CHECKMULTISIG (M-of-N fable)
+import './booleans'; // Vox — Boolean truthiness (flat/typographic version)
+import './booleans-vox'; // Vox — Boolean truthiness (FULL collage: every Vox signature)
+import './pharma-vox'; // Vox — ΑΣΔΑ pharma-export report (every Vox signature, real data)
+import './thestack'; // Friendly startup explainer — the Stack (LIFO)
+import './kurzgesagt-style'; // Kurzgesagt — Tier 1–3 flagship (springs/particles/morphs/parallax/iso/lip-sync)
 
 /**
  * Phase 1 acceptance composition: a 15-second fake-SaaS promo built with ONLY

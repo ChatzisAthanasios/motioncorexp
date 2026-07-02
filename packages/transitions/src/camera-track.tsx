@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useCurrentFrame } from '@motioncore/core';
 
@@ -32,6 +33,21 @@ function sample(keyframes: CameraKeyframe[], frame: number, key: keyof Omit<Came
     }
   }
   return dflt;
+}
+
+/** The camera transform sampled at the current frame — what <Parallax> layers read. */
+export interface CameraSample {
+  x: number;
+  y: number;
+  zoom: number;
+  rotate: number;
+}
+
+const CameraContext = createContext<CameraSample | null>(null);
+
+/** The enclosing <CameraTrack>'s transform at the current frame, or null outside one. */
+export function useCamera(): CameraSample | null {
+  return useContext(CameraContext);
 }
 
 export interface CameraTrackProps {
@@ -69,8 +85,53 @@ export function CameraTrack({ keyframes, children, style }: CameraTrackProps) {
           // No willChange: layer-promoting scaled text/gradients breaks chunk-determinism (§11).
         }}
       >
-        {children}
+        <CameraContext.Provider value={{ x, y, zoom, rotate }}>{children}</CameraContext.Provider>
       </div>
+    </div>
+  );
+}
+
+export interface ParallaxProps {
+  /**
+   * How strongly this layer follows the camera. 1 = glued to the camera (neutral,
+   * same as no wrapper), <1 = distant background (moves/zooms less), >1 = near
+   * foreground (moves/zooms more). Typical stack: sky 0.2, midground 0.6,
+   * subject 1, foreground props 1.4.
+   */
+  depth?: number;
+  children: ReactNode;
+  style?: CSSProperties;
+}
+
+/**
+ * A depth layer inside a <CameraTrack> (Tier 2). Every layer already inherits the
+ * full camera transform; <Parallax> adds the differential so a layer at depth d
+ * effectively pans by d·(camera pan) and zooms by zoom^d — the 2.5D depth cue
+ * every Kurzgesagt/Vox composited scene rides on. Pure function of the frame.
+ *
+ * Determinism: a depth ≠ 1 layer takes a fractional scale whenever the camera
+ * zooms — keep TEXT out of such layers (or keep the camera zoom-free) per the
+ * no-fractional-text-scale rule.
+ *
+ * @example
+ *   <CameraTrack keyframes={kf}>
+ *     <Parallax depth={0.25}><Stars /></Parallax>
+ *     <Parallax depth={0.6}><Hills /></Parallax>
+ *     <Subject />                            // depth 1 — no wrapper needed
+ *     <Parallax depth={1.5}><Foreground /></Parallax>
+ *   </CameraTrack>
+ */
+export function Parallax({ depth = 1, children, style }: ParallaxProps) {
+  const cam = useCamera();
+  // Outside a CameraTrack (or at neutral depth) this is just a positioned box.
+  const d = depth - 1;
+  const transform =
+    cam && d !== 0
+      ? `scale(${Math.pow(cam.zoom, d)}) translate(${cam.x * d}px, ${cam.y * d}px) rotate(${cam.rotate * d}deg)`
+      : undefined;
+  return (
+    <div style={{ position: 'absolute', inset: 0, transform, transformOrigin: 'center center', ...style }}>
+      {children}
     </div>
   );
 }

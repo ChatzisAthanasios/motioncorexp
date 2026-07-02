@@ -17,6 +17,9 @@ export type { SequenceProps, SeriesProps, AudioProps, RevealAtProps, AudioDelayP
 
 export { getAudioDurationInSeconds } from './audio-duration';
 
+export { duckUnder } from './duck';
+export type { DuckWindow, DuckUnderOptions } from './duck';
+
 export {
   defineCues,
   cue,

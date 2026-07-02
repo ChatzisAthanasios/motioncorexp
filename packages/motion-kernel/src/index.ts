@@ -26,8 +26,20 @@ export type { PopProps } from './pop';
 export { Burst } from './burst';
 export type { BurstProps } from './burst';
 
-export { PostProcessLayer } from './post-process-layer';
-export type { PostProcessLayerProps } from './post-process-layer';
+export { PostProcessLayer, GRADES } from './post-process-layer';
+export type { PostProcessLayerProps, GradeSpec, GradeName } from './post-process-layer';
+
+// Tier 3 — viseme lip sync
+export { LipSync } from './lip-sync';
+export type { LipSyncProps, Viseme, VisemeEvent } from './lip-sync';
+
+// Tier 3 — isometric diorama kit
+export { IsoGrid, IsoTile, IsoFloor, IsoBox, isoProject, shade } from './iso';
+export type { IsoGridProps, IsoTileProps, IsoFloorProps, IsoBoxProps, IsoGridState } from './iso';
+
+// Tier 2 — deterministic glitch title treatment
+export { GlitchText } from './glitch-text';
+export type { GlitchTextProps } from './glitch-text';
 
 export { GlowCard } from './glow-card';
 export type { GlowCardProps } from './glow-card';
@@ -37,6 +49,10 @@ export type { NoiseGradientBackgroundProps } from './noise-gradient-background';
 
 export { AudioReactive } from './audio-reactive';
 export type { AudioReactiveProps, AudioFrame } from './audio-reactive';
+
+// Tier 2 — icon-to-icon shape morphing
+export { MorphPath, interpolatePath, createPathInterpolator } from './morph-path';
+export type { MorphPathProps, PathInterpolatorOptions } from './morph-path';
 
 // Editorial kit — kinetic typography (SPEC-EDITORIAL §B.2)
 export { KineticText, Highlighter, Emphasis, JitterText } from './kinetic-text';

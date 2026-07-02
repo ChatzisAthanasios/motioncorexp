@@ -8,11 +8,11 @@ export type {
   TransitionSeriesTransitionProps,
 } from './transition-series';
 
-export { CameraTrack } from './camera-track';
-export type { CameraTrackProps, CameraKeyframe } from './camera-track';
+export { CameraTrack, Parallax, useCamera } from './camera-track';
+export type { CameraTrackProps, CameraKeyframe, ParallaxProps, CameraSample } from './camera-track';
 
 export { linearTiming, springTiming } from './timings';
 export type { TransitionTiming, SpringConfig } from './timings';
 
-export { fade, slide, wipe, clockWipe, whipPan, morph } from './presentations';
+export { fade, slide, wipe, clockWipe, whipPan, morph, filmBurn, lightLeak } from './presentations';
 export type { Presentation, Direction } from './presentations';
