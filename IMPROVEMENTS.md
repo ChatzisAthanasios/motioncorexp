@@ -94,6 +94,77 @@ The kernel *is* the moat. The more "looks produced by default" surface area, the
 
 ---
 
+## P5 — Genre coverage: close the character & math gaps
+
+*Source: a July 2026 multi-agent audit that scored motioncore (Tier 1–3 complete) against the eleven most-copied animated-YouTube genres, then adversarially re-checked every claim against the actual package exports. **Nothing scored "no"** — the determinism model never forbids a genre; every gap is a missing component, not an architectural wall.*
+
+**The dividing line is sharp:** anything built from **maps, type, charts, code, and cuts works today**; anything built on **characters** or **math typesetting** does not. That's the whole backlog.
+
+| Genre family | Verdict today | The load-bearing gap |
+|---|---|---|
+| Vox / Johnny Harris / NYT | **mostly** | archival paper collage, keyed presenter |
+| RealLifeLore / Wendover / PolyMatter | **mostly** | native rotating globe, flow ribbons |
+| Fireship | **mostly** | token-level code-diff morph |
+| CGP Grey | **mostly** | stick-figure pose kit, zoom-safe text labels |
+| Jaiden / TheOdd1sOut (as compositor) | **mostly** | flipbook player, line boil, shake |
+| Bill Wurtz / lo-fi visualizers | **mostly** | text-as-outline "boing" pop, `<Loop>` |
+| Kurzgesagt | **partial** | rigged characters, continuous particles |
+| TED-Ed | **partial** | character acting (rig or flipbook) |
+| The Infographics Show / Bright Side | **partial** | rigged character vignettes (the core signature) |
+| 3Blue1Brown / Manim | **partial** | LaTeX typesetting + equation transforms (the whole essence) |
+| RSA Animate / whiteboard | **partial** | multi-path sketch reveal + the drawing hand |
+
+Every proposal below is **frame-pure by construction** (respects the determinism rules in §8 of GUIDE.md: no `Math.random`, no fractional `transform:scale` on text, moving decorated shapes drawn as inline SVG not HTML). Effort: S ≤ days · M ≤ weeks · L ≤ month · XL ≥ quarter. Impact = genre families unblocked × essentialness.
+
+### P5a — The verdict-movers (build these first)
+
+| # | Improvement | Why it matters | Effort | Impact |
+|---|---|---|:--:|:--:|
+| 5.1 | **Rig2D character/pose kit** — `<Rig>/<Bone>` hierarchy over inline-SVG groups with declared pivots; `definePoses` + pose-to-pose spring interpolation keyed to cues; seeded blink/breathe/eye-dart idle; sockets for expression swaps + the existing `LipSync`; ship 2 reference characters. | The single biggest verdict-mover — flips **Kurzgesagt, TED-Ed, Infographics Show, CGP Grey, and storytime** partial→mostly. Rotate/translate-only nested `<g>` (the sanctioned Pin/Route SVG pattern), so frame-pure by construction. | L | 5 |
+| 5.2 | **`<Flipbook>` / ImageSequence player** — frame→numbered-still lookup with `holdFrames` (animate-on-twos/threes), loop/pingpong, all images preloaded behind one `delayRender` barrier. | Best leverage-per-effort on the whole list. The pragmatic character path (draw in Procreate/CSP, composite in motioncore) while 5.1 is built. Reuses `OffthreadVideo`'s decode-then-release discipline. | S | 5 |
+
+### P5b — The shared substrate (build in the order 5.3 → 5.4 → 5.5)
+
+These three share one arc-length/outline foundation and unlock four genres between them.
+
+| # | Improvement | Why it matters | Effort | Impact |
+|---|---|---|:--:|:--:|
+| 5.3 | **FollowPath + arc-length engine** — lift `Route`'s cumulative-length sampler + `MorphPath`'s path parser (both already in-repo) into `pointAt(d,t) → {x,y,angle}` and `<FollowPath>` translating/rotating children along any `d`. | Fixes a **false "works today" claim** — `Route` throws outside `<GeoMap>` and only does two-point lines/arcs; nothing moves a marker along an arbitrary curve today. Unblocks CGP Grey, 3B1B (MoveAlongPath), RSA (DrawingHand base), Jaiden. | S | 4 |
+| 5.4 | **TextOutline (text → SVG `<path>`)** — opentype.js against the self-hosted `loadFont` file behind `delayRender`; glyph runs become geometry, **exempt from the no-text-scale rule** and camera-zoom-safe. Ships `ScalePop` (the Wurtz boing), `ChromeText`, feeds `WriteOn`. | Unblocks Bill Wurtz, CGP Grey (zoomable diagram labels), RSA (write-on base), Kurzgesagt/3B1B deep-zoom labels. Glyph metrics are byte-stable per font file → chunk-deterministic. | M | 4 |
+| 5.5 | **Whiteboard pack: `SketchReveal` + `DrawingHand` (+ `WipeAway`)** — SketchReveal distributes one eased master progress across N ordered strokes (`pathLength={1}` + per-path dashoffset); DrawingHand glues a hand sprite to the stroke head via 5.3. | **This is the RSA/VideoScribe genre's essence.** Generalizes `DrawOn`'s existing dashoffset math to a path list; hand = Pin-pattern SVG `<image>`. | M | 3 |
+
+### P5c — Genre essences & broad polish
+
+| # | Improvement | Why it matters | Effort | Impact |
+|---|---|---|:--:|:--:|
+| 5.6 | **`@motioncore/math`** — `<Tex>` via self-hosted MathJax tex-svg (output is `<path>` geometry, zoom-safe); `TexTransform` term-matching via translate+opacity; `NumberPlane`/`Axes` with per-frame 2×2/arbitrary grid warp; `VectorField` with seeded RK4 streamlines. | Single-family but it is **100% of 3Blue1Brown**, which has zero math support today. Manim's value-tracker model *is* motioncore's frame-pure model — the fit is near-perfect once typesetting exists. | S+M | 4 |
+| 5.7 | **Continuous particles: `ParticleField`/`Emitter` + `Swarm`** — generalize `Burst`'s seeded one-shot to per-particle birth schedules (trajectory = closed-form function of age); `Swarm` runs a seeded fixed-timestep boids sim once in `useMemo` into a frame-indexed table, renders by lookup. | The Kurzgesagt ambience (dust, spores, immune-cell hordes) + Infographics accents + Wurtz confetti. | M | 3 |
+| 5.8 | **Code upgrades** — token-level `CodeDiff` morph (monospace ⇒ x = column×ch, no DOM measurement; the shiki-magic-move look); `focus` line-range dimming to 0.3; `revealBy:'char'` typewriter + block cursor. | Closes the last real Fireship dent (`CodeDiff` is line-granularity today, verified in `packages/code/src/index.tsx`). | M | 3 |
+| 5.9 | **Maps pack** — add `geoOrthographic` (`clipAngle(90)`) to `PROJECTIONS` + `rotate:[λ,φ]` MapCamera keyframes (spin = pure frame fn) + `projectionMorph` for the globe-unroll; tapered `FlowArrows`; georeferenced `GeoImage`; `MapLegend`; **export `useMap`/`project`** (one line — users can't build custom overlays at all today). | Native rotating globe + trade-flow ribbons for RealLifeLore/Wendover/PolyMatter; the `useMap` export is a blocking one-liner. | M | 3 |
+| 5.10 | **Video seam: `chromaKey` + alpha + `timeRemap` on `OffthreadVideo`** — append ffmpeg `chromakey`+`despill` inside `extractVideoFrame` → RGBA PNG (deterministic; keying in the extraction seam); force `-c:v libvpx-vp9` for VP9-alpha (**fixes a confirmed alpha-drop bug**); `timeRemap:(frame)=>sourceFrame` speed ramps. | Keyed presenter (Vox/Harris), character plates (TED-Ed), speed-ramped b-roll (Fireship). | M+S | 3 |
+| 5.11 | **Small kit** — `ArchivalStack`/`PaperClip` collage (SVG-internal `feDropShadow`+torn-edge clip, dodges the moving-shadowed-HTML-box AA hazard); `LineBoil` (seeded feTurbulence displacement); impact pack `shake()`/`SpeedLines`/`MotionTrail`; `MorphGroup` (multi-subpath — fixes MorphPath's documented "mushy for disjoint glyphs"); `<Loop>` in core (needs internal frame-context access, impossible in userland); `PoseTrack`/`CutList` + `cutsFromTranscript` (400-cut densities); `LottieClip` (deterministic `goToAndStop`, the character bridge); visualizer prefabs (`SpectrumBars`/`WaveformLine`/`PulseRing` over `AudioReactive`); staged-LOD `ZoomPortal`/`MapZoomStack`. | The long tail of S/M cosmetic-to-modest gaps across every family — each small, most reusing an existing pattern. | S–M each | 2–3 |
+
+> **Already buildable — do NOT build these** (audit refuted them against the exports): iris wipe, object-wipe, and any sprite-sweep transition are ~6–20-line userland `Presentation`s (the `overlay(p)` extension point ships); Starfield/Orbit/Shockwave/`ProgressGag` are `random(seed)`+`interpolate`+inline-SVG; custom whiteboard color grades pass through `PostProcessLayer`'s exported `GradeSpec`. Keep these as discoverability presets at most, not framework work.
+
+---
+
+## P6 — Cross-cutting & platform capabilities (no single genre owns these)
+
+The completeness critic surfaced capabilities that span genres and feed the platform play (P1). None are implied by the P5 component list.
+
+| # | Improvement | Why it matters | Effort | Impact |
+|---|---|---|:--:|:--:|
+| 6.1 | **Locale-elastic retiming** — scene durations auto-stretch to per-language VO length; overflow-safe auto-fit text (+30% German strings); RTL layout. | TTS + captions + `calculateMetadata` exist, but *elastic timing* doesn't — the missing half of localization-at-scale (P1.5 territory). | M | 4 |
+| 6.2 | **Vertical auto-reframe** — 16:9 master → tracked 9:16 crop keyframes; hook/loop cut templating for the first-2-seconds Shorts grammar. | `9:16 + SafeArea` exist; content-aware reframe is the Shorts pipeline's real bottleneck. | M | 3 |
+| 6.3 | **Thumbnail / end-card still automation** — poster-frame export, A/B thumbnail variant batching, end-card templates on YouTube's overlay safe geometry. | `renderStill` exists but nothing packages the distribution-surface stills. Small, high-frequency. | S | 3 |
+| 6.4 | **Event-bound SFX auto-cueing** — components emit whoosh/pop foley events (`Burst`, `Pop`, transitions) auto-mixed deterministically. | Beat grid + `duckUnder` cover *music*; per-event foley is still hand-placed `<Sfx>`. | M | 3 |
+| 6.5 | **Footage motion-tracking / telestration** — import tracking data, pin annotations to moving pixels (sports tactics, Vox call-outs on b-roll). | The one thing `OffthreadVideo` + overlays can't do: glue graphics to *motion in the footage*. | L | 2 |
+| 6.6 | **Temporal GeoJSON border morphs** — date-scrubbed multi-polygon front-line/territory morphs (OverSimplified/history channels). Generic `MorphPath` doesn't handle territory split/merge. | History-map genre; extends the maps + MorphGroup work. | L | 2 |
+| 6.7 | **Pre-rendered 3D frame-sequence + camera-data import** — Blender turntable/exploded-view frames played deterministically (`Flipbook`) with exported camera data driving synced DOM callouts (generalizes the Earth Studio flyover pattern). | Apple-style product renders / teardown motion graphics without an in-composition 3D engine. | M | 2 |
+| 6.8 | **Niche importers** — karaoke word-fill lyric sync (LRC/forced-alignment, distinct from speech transcription); MIDI → note-event timeline (piano-roll/falling-notes); cursor/click-metadata → screen-capture auto zoom-pan (Screen Studio look). | Three adjacent genres (lyric videos, music-theory, dev screencasts), each a thin import layer over existing render primitives. | S each | 2 |
+
+---
+
 ## Sustainability — monetize without repeating Remotion's mistake
 
 The license is the wedge; don't blunt it. Keep the **framework MIT forever** (no seat/render/headcount gates). Monetize the *optional, hosted* layer — the parts people gladly pay to *not* operate:
