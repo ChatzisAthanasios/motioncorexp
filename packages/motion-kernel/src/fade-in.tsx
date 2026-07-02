@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { useVideoConfig } from '@motioncore/core';
+import { useVideoConfig, Sfx } from '@motioncore/core';
 import { useSeekedTimeline } from './use-seeked-timeline';
 import { tokens } from './tokens';
 
@@ -14,6 +14,9 @@ export interface FadeInProps {
   /** Vertical rise distance in px (element starts this far below its resting spot). */
   y?: number;
   ease?: string;
+  /** One-shot SFX (staticFile path) fired when the fade starts. */
+  sfx?: string;
+  sfxVolume?: number;
   style?: CSSProperties;
 }
 
@@ -23,7 +26,7 @@ export interface FadeInProps {
  * A small but high-ROI addition to the Phase 1 set so promos are expressible
  * without any raw interpolate().
  */
-export function FadeIn({ children, durationInFrames, delayInFrames = 0, y = 24, ease = tokens.easing.entrance, style }: FadeInProps) {
+export function FadeIn({ children, durationInFrames, delayInFrames = 0, y = 24, ease = tokens.easing.entrance, sfx, sfxVolume, style }: FadeInProps) {
   const { fps } = useVideoConfig();
   const ref = useRef<HTMLDivElement>(null);
   const durationSec = (durationInFrames ?? Math.round(tokens.durations.standard * fps)) / fps;
@@ -41,6 +44,7 @@ export function FadeIn({ children, durationInFrames, delayInFrames = 0, y = 24, 
 
   return (
     <div ref={ref} style={style}>
+      {sfx && <Sfx src={sfx} at={delayInFrames} volume={sfxVolume} />}
       {children}
     </div>
   );

@@ -20,6 +20,12 @@ export type { AnimatedCounterProps } from './animated-counter';
 export { FadeIn } from './fade-in';
 export type { FadeInProps } from './fade-in';
 
+export { Pop } from './pop';
+export type { PopProps } from './pop';
+
+export { Burst } from './burst';
+export type { BurstProps } from './burst';
+
 export { PostProcessLayer } from './post-process-layer';
 export type { PostProcessLayerProps } from './post-process-layer';
 

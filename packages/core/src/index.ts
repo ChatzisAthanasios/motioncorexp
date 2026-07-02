@@ -12,8 +12,8 @@ export type {
   CalculateMetadataArgs,
 } from './registry';
 
-export { Sequence, Series, Audio, RevealAt, AudioDelay } from './components';
-export type { SequenceProps, SeriesProps, AudioProps, RevealAtProps, AudioDelayProps } from './components';
+export { Sequence, Series, Audio, RevealAt, AudioDelay, Sfx } from './components';
+export type { SequenceProps, SeriesProps, AudioProps, RevealAtProps, AudioDelayProps, SfxProps } from './components';
 
 export { getAudioDurationInSeconds } from './audio-duration';
 
@@ -24,6 +24,10 @@ export {
   cueSeconds,
   hasCue,
   listCues,
+  defineBeats,
+  beat,
+  beatSeconds,
+  useBeat,
   useAudioTime,
   secondsToFrames,
   framesToSeconds,
@@ -50,6 +54,9 @@ export type { AspectRatio, SafeAreaProps } from './aspect';
 
 export { interpolate } from './interpolate';
 export type { InterpolateOptions, ExtrapolateType } from './interpolate';
+
+export { spring, measureSpring } from './spring';
+export type { SpringConfig, SpringOptions } from './spring';
 
 export { random } from './random';
 export { staticFile } from './static-file';

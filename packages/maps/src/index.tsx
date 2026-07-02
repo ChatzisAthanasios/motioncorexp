@@ -252,6 +252,8 @@ export function GeoHighlight({ geo, idKey, color = '#23d5ab', at = 0, durationIn
 }
 
 // ─── Route ────────────────────────────────────────────────────────────────────
+export type RouteMarker = 'dot' | 'arrow' | 'plane';
+
 export interface RouteProps {
   from: [number, number];
   to: [number, number];
@@ -259,25 +261,92 @@ export interface RouteProps {
   color?: string;
   strokeWidth?: number;
   drawOn?: { from: number; frames: number };
+  /**
+   * A marker riding the draw-on head — the plane/ship/dot at the tip of the growing
+   * line (the RealLifeLore/Wendover signature). Built-ins point along the travel
+   * direction; pass a ReactNode for a custom glyph (drawn facing +x, it is rotated
+   * to the path tangent for you). The marker rests at the destination when done.
+   */
+  marker?: RouteMarker | ReactNode;
+  /** Marker size in px. Default: strokeWidth * 4. */
+  markerSize?: number;
 }
 
+/**
+ * Point + travel angle at normalized arc length `p` ∈ [0,1] along the route. The
+ * route is a straight line or one quadratic Bézier, sampled uniformly and
+ * re-parameterized by cumulative length so the marker stays glued to the
+ * stroke-dash head (dash progress is arc-length-based via pathLength={1}, while
+ * raw Bézier t is not). Closed form — no DOM measurement, chunk-deterministic.
+ */
+function pointAtRouteLength(
+  a: [number, number],
+  b: [number, number],
+  ctrl: [number, number] | null,
+  p: number,
+): { x: number; y: number; angle: number } {
+  const at = (t: number): [number, number] => {
+    if (!ctrl) return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const u = 1 - t;
+    return [u * u * a[0] + 2 * u * t * ctrl[0] + t * t * b[0], u * u * a[1] + 2 * u * t * ctrl[1] + t * t * b[1]];
+  };
+  const tangentAt = (t: number): [number, number] => {
+    if (!ctrl) return [b[0] - a[0], b[1] - a[1]];
+    return [2 * (1 - t) * (ctrl[0] - a[0]) + 2 * t * (b[0] - ctrl[0]), 2 * (1 - t) * (ctrl[1] - a[1]) + 2 * t * (b[1] - ctrl[1])];
+  };
+
+  const N = 64;
+  const cum = new Array<number>(N + 1);
+  cum[0] = 0;
+  let prev = at(0);
+  for (let i = 1; i <= N; i++) {
+    const pt = at(i / N);
+    cum[i] = cum[i - 1]! + Math.hypot(pt[0] - prev[0], pt[1] - prev[1]);
+    prev = pt;
+  }
+  const target = clamp01(p) * cum[N]!;
+  let i = 1;
+  while (i < N && cum[i]! < target) i++;
+  const seg = cum[i]! - cum[i - 1]! || 1;
+  const t = (i - 1 + (target - cum[i - 1]!) / seg) / N;
+
+  const [x, y] = at(t);
+  const [dx, dy] = tangentAt(t);
+  return { x, y, angle: (Math.atan2(dy, dx) * 180) / Math.PI };
+}
+
+const MARKER_PATHS: Record<RouteMarker, (s: number) => ReactNode> = {
+  dot: (s) => <circle r={s * 0.6} fill="currentColor" stroke="#fff" strokeWidth={1.5} />,
+  arrow: (s) => <path d={`M${s},0 L${-0.7 * s},${0.6 * s} L${-0.4 * s},0 L${-0.7 * s},${-0.6 * s} Z`} fill="currentColor" />,
+  plane: (s) => <path d={`M${s},0 L${-s},${0.7 * s} L${-0.45 * s},0 L${-s},${-0.7 * s} Z`} fill="currentColor" stroke="#fff" strokeWidth={1} strokeLinejoin="round" />,
+};
+
 /** A route between two lng/lat points that draws on via stroke-dashoffset (SPEC-EDITORIAL §C.1). */
-export function Route({ from, to, arc = true, color = '#ffb454', strokeWidth = 3, drawOn }: RouteProps) {
+export function Route({ from, to, arc = true, color = '#ffb454', strokeWidth = 3, drawOn, marker, markerSize }: RouteProps) {
   const map = useMap();
   const frame = useCurrentFrame();
   const a = map.project(from);
   const b = map.project(to);
   if (!a || !b) return null;
 
-  const d = arc
-    ? `M${a[0]},${a[1]} Q${(a[0] + b[0]) / 2},${Math.min(a[1], b[1]) - Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.28} ${b[0]},${b[1]}`
-    : `M${a[0]},${a[1]} L${b[0]},${b[1]}`;
+  const ctrl: [number, number] | null = arc
+    ? [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.28]
+    : null;
+  const d = ctrl ? `M${a[0]},${a[1]} Q${ctrl[0]},${ctrl[1]} ${b[0]},${b[1]}` : `M${a[0]},${a[1]} L${b[0]},${b[1]}`;
   const p = drawOn ? clamp01((frame - drawOn.from) / drawOn.frames) : 1;
+
+  const head = marker && p > 0 ? pointAtRouteLength(a, b, ctrl, p) : null;
+  const s = markerSize ?? strokeWidth * 4;
 
   return (
     <g>
       <path d={d} fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} />
-      {p >= 1 && <circle cx={b[0]} cy={b[1]} r={strokeWidth + 1} fill={color} />}
+      {p >= 1 && !marker && <circle cx={b[0]} cy={b[1]} r={strokeWidth + 1} fill={color} />}
+      {head && (
+        <g transform={`translate(${head.x},${head.y}) rotate(${head.angle})`} color={color}>
+          {typeof marker === 'string' && marker in MARKER_PATHS ? MARKER_PATHS[marker as RouteMarker](s) : marker}
+        </g>
+      )}
     </g>
   );
 }

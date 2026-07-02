@@ -143,6 +143,40 @@ export const AudioDelay: FC<AudioDelayProps> = ({ frames, children }) => {
   return <AudioOffsetContext.Provider value={parent + frames}>{children}</AudioOffsetContext.Provider>;
 };
 
+export interface SfxProps {
+  /** Audio URL — a staticFile() path or a data: URI. */
+  src: string;
+  /** Frame the sound lands on (relative to the enclosing Sequence). Default 0. */
+  at?: number;
+  /** Or land on a named cue (from defineCues). Takes precedence over `at`. */
+  cue?: string;
+  /** Start this many frames EARLY so a whoosh's swell peaks on the visual (2–3 is typical). */
+  preRollFrames?: number;
+  volume?: number;
+  playbackRate?: number;
+}
+
+/**
+ * A one-shot sound effect placed at a frame or cue — sugar over
+ * `<Sequence from={…}><Audio …/></Sequence>` so pops and whooshes are one line.
+ * The clip plays from its head at the landing frame (minus `preRollFrames`) and the
+ * mux trims to the source length. Pair with `beat()` to land SFX on the music grid.
+ */
+export const Sfx: FC<SfxProps> = ({ src, at = 0, cue, preRollFrames = 0, volume = 1, playbackRate = 1 }) => {
+  const cfg = useContext(VideoConfigContext);
+  const seq = useContext(SequenceContext);
+  const fps = cfg?.fps ?? 30;
+  const land = cue ? Math.round(cueSeconds(cue) * fps) : at;
+  const start = Math.max(0, land - Math.max(0, preRollFrames));
+  const window = seq?.durationInFrames ?? cfg?.durationInFrames ?? 0;
+  const dur = Math.max(1, window - start);
+  return (
+    <Sequence from={start} durationInFrames={dur}>
+      <Audio src={src} volume={volume} playbackRate={playbackRate} />
+    </Sequence>
+  );
+};
+
 export interface RevealAtProps {
   /** Reveal at a named cue (from defineCues). Mutually exclusive with `from`. */
   cue?: string;
