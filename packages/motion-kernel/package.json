@@ -22,7 +22,8 @@
   },
   "dependencies": {
     "@motioncore/core": "workspace:*",
-    "gsap": "^3.12.5"
+    "gsap": "^3.12.5",
+    "opentype.js": "^2.0.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

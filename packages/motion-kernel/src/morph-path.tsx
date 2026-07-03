@@ -15,14 +15,14 @@ import { tokens } from './tokens';
  * concatenated ring (fine for silhouettes, mushy for disjoint glyphs).
  */
 
-interface Cubic {
+export interface Cubic {
   x0: number; y0: number;
   x1: number; y1: number;
   x2: number; y2: number;
   x3: number; y3: number;
 }
 
-interface ParsedPath {
+export interface ParsedPath {
   segments: Cubic[];
   closed: boolean;
 }
@@ -118,7 +118,7 @@ function arcToCubics(
 }
 
 /** Parse a `d` string into subpaths of absolute cubic segments. Throws on malformed input. */
-function parsePath(d: string): ParsedPath[] {
+export function parsePath(d: string): ParsedPath[] {
   const tok = d.match(TOKEN) ?? [];
   const paths: ParsedPath[] = [];
   let segs: Cubic[] = [];
@@ -247,7 +247,7 @@ function parsePath(d: string): ParsedPath[] {
   return paths;
 }
 
-const cubicAt = (s: Cubic, t: number): [number, number] => {
+export const cubicAt = (s: Cubic, t: number): [number, number] => {
   const u = 1 - t;
   return [
     u * u * u * s.x0 + 3 * u * u * t * s.x1 + 3 * u * t * t * s.x2 + t * t * t * s.x3,
@@ -408,7 +408,7 @@ export function MorphPath({
   const interpolators = useMemo(
     () => paths.slice(0, -1).map((d, i) => createPathInterpolator(d, paths[i + 1]!, { samples })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [paths.join(' '), samples],
+    [paths.join(' '), samples],
   );
 
   let pos: number;

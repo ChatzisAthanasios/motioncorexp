@@ -15,6 +15,7 @@
     "editorial": "tsx src/editorial-determinism.ts",
     "explainer": "tsx src/explainer-determinism.ts",
     "kit": "tsx src/continuity-fixture.ts editorial-kit.tsx editorial-kit",
+    "tier4": "tsx src/continuity-fixture.ts tier4-kit.tsx tier4-kit src/fixtures/assets",
     "continuity-fixture": "tsx src/continuity-fixture.ts",
     "soak": "tsx --expose-gc src/soak.ts"
   },
