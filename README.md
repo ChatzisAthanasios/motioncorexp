@@ -130,6 +130,8 @@ The pipeline (bundle → capture → encode) is **table stakes** — it must be 
 | **`<NoiseGradientBackground>`** | Drifting canvas mesh-gradient; deterministic from a `seed`, identical across parallel chunks | `seed`, `colors`, `blobCount`, `speed` |
 | **`<AudioReactive>`** | Per-frame RMS + frequency bands from **offline, in-browser** decode — render-function API | `src`, `bands`, `startFrom` |
 
+The kernel now covers the animated-explainer genres too — a **2D character rig** with pose-to-pose springs and a seeded idle (`<Bean>`/`<Stick>`/`<Rig>`), **LaTeX/math typesetting** as zoom-safe SVG geometry (`@motioncore/math` — the 3Blue1Brown layer), a **rotating globe + trade-flow maps** (`orthographic` projection, `<FlowArrows>`), **whiteboard sketch-reveal** with a drawing hand (`<SketchReveal>`/`<DrawingHand>`), text-as-outline "boing" pops that survive camera zooms (`<TextOutline>`/`<ScalePop>`), and **chroma-key video** (`<OffthreadVideo chromaKey>` for keyed presenters and green-screen b-roll). Full list in the [Guide](./GUIDE.md#5-the-motion-kernel).
+
 All of it sits on `useSeekedTimeline` — a paused GSAP timeline *seeked* to the current frame, so animation is path-independent: **frame _N_ always looks the same, however you got there.** And [GSAP is free for commercial use since April 2025](https://gsap.com/blog/3-13/), so the kernel ships it with no license tax.
 
 ```tsx
