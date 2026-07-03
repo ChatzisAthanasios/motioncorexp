@@ -135,24 +135,29 @@ function ExtractedFrame({ url, style }: { url: string; style: CSSProperties }) {
     };
   }, [url]);
 
-  const release = (): void => {
-    if (handleRef.current !== undefined) {
-      continueRender(handleRef.current);
-      handleRef.current = undefined;
-    }
+  // Release the specific handle armed for the image THIS event fired on — captured at
+  // event time, not read from the shared ref at call time. If `url` ever advances while
+  // a previous frame's img.decode() is still pending, that decode rejects with AbortError
+  // and its handler must NOT release the current frame's freshly-armed handle; passing the
+  // captured handle makes the stale release a harmless no-op (continueRender is a delete).
+  const settle = (handle: number | undefined): void => {
+    if (handle === undefined) return;
+    continueRender(handle);
+    if (handleRef.current === handle) handleRef.current = undefined;
   };
   // Release only once the bitmap is fully DECODED (not merely loaded), so the
   // compositor can paint it on the next frame without a decode race — otherwise a
   // fresh render context can capture a half-settled paint right after a chunk boundary.
   const onLoad = (e: React.SyntheticEvent<HTMLImageElement>): void => {
+    const handle = handleRef.current;
     const img = e.currentTarget;
-    if (typeof img.decode === 'function') img.decode().then(release, release);
-    else release();
+    if (typeof img.decode === 'function') img.decode().then(() => settle(handle), () => settle(handle));
+    else settle(handle);
   };
   // decoding="sync" forces the browser to decode synchronously (no progressive/async
   // decode that could race the screenshot); combined with img.decode() + the renderer's
   // double-rAF, a fresh context paints the frame identically to a warmed one.
-  return <img src={url} style={style} decoding="sync" onLoad={onLoad} onError={release} draggable={false} />;
+  return <img src={url} style={style} decoding="sync" onLoad={onLoad} onError={() => settle(handleRef.current)} draggable={false} />;
 }
 
 /**

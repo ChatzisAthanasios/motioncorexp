@@ -88,6 +88,15 @@ export interface ExtractFrameOptions {
 /** '#rrggbb' → 'rrggbb' for ffmpeg's 0xRRGGBB color syntax. */
 const hex6 = (color: string): string => color.replace(/^#/, '').toLowerCase();
 
+/**
+ * Guard the key color before it is interpolated into the `-vf` filter string. Commas
+ * and colons are filtergraph syntax, so an unvalidated color (e.g. from a direct
+ * programmatic caller — the bundler's network path already validates) could inject
+ * filter nodes. The color is expected pre-resolved to '#rrggbb', but re-checking here
+ * is defense-in-depth that costs nothing.
+ */
+const HEX6 = /^#?[0-9a-f]{6}$/i;
+
 /** True for .webm sources, which need the libvpx decoder family to keep alpha. */
 const isWebm = (src: string): boolean => src.toLowerCase().endsWith('.webm');
 
@@ -99,6 +108,15 @@ const isWebm = (src: string): boolean => src.toLowerCase().endsWith('.webm');
 function buildExtractFilter(opts: ExtractFrameOptions): string | null {
   if (opts.chromaKey) {
     const { color, similarity, blend, despill } = opts.chromaKey;
+    if (!HEX6.test(color.trim())) {
+      throw new Error(`extractVideoFrame: chromaKey.color must be a '#rrggbb' hex color, got '${color}'.`);
+    }
+    if (!Number.isFinite(similarity) || !Number.isFinite(blend)) {
+      throw new Error('extractVideoFrame: chromaKey.similarity and .blend must be finite numbers.');
+    }
+    if (despill && !Number.isFinite(despill.mix)) {
+      throw new Error('extractVideoFrame: chromaKey.despill.mix must be a finite number.');
+    }
     const parts = [`chromakey=0x${hex6(color)}:${similarity.toFixed(6)}:${blend.toFixed(6)}`];
     if (despill) parts.push(`despill=type=${despill.type}:mix=${despill.mix.toFixed(6)}`);
     parts.push('format=rgba');

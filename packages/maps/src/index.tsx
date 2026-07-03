@@ -784,8 +784,9 @@ export function interpolateHex(a: string, b: string, t: number): string {
   return `rgb(${c(0)}, ${c(1)}, ${c(2)})`;
 }
 function hex(h: string): [number, number, number] {
-  const m = /^#?([0-9a-f]{6})$/i.exec(h.trim());
-  if (!m) return [20, 32, 63];
-  const s = m[1]!;
+  const raw = h.trim().replace(/^#/, '').toLowerCase();
+  // Expand '#rgb' shorthand to '#rrggbb' so short hex behaves like it does everywhere else.
+  const s = /^[0-9a-f]{3}$/.test(raw) ? raw.split('').map((c) => c + c).join('') : raw;
+  if (!/^[0-9a-f]{6}$/.test(s)) return [20, 32, 63];
   return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
 }
