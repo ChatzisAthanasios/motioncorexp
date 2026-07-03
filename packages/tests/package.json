@@ -16,6 +16,8 @@
     "explainer": "tsx src/explainer-determinism.ts",
     "kit": "tsx src/continuity-fixture.ts editorial-kit.tsx editorial-kit",
     "tier4": "tsx src/continuity-fixture.ts tier4-kit.tsx tier4-kit src/fixtures/assets",
+    "tier5": "tsx src/continuity-fixture.ts tier5-kit.tsx tier5-kit src/fixtures/assets",
+    "media-seam": "tsx src/media-extract-test.ts",
     "continuity-fixture": "tsx src/continuity-fixture.ts",
     "soak": "tsx --expose-gc src/soak.ts"
   },
@@ -29,6 +31,7 @@
     "@motioncore/encoder": "workspace:*",
     "@motioncore/logger": "workspace:*",
     "@motioncore/maps": "workspace:*",
+    "@motioncore/math": "workspace:*",
     "@motioncore/media": "workspace:*",
     "@motioncore/motion-kernel": "workspace:*",
     "@motioncore/renderer": "workspace:*",

@@ -212,10 +212,11 @@ Per §3.8: the renderer extracts the exact source frame out-of-process via ffmpe
 
 ### B.5 Animated code (`@motioncore/code`)
 ```tsx
-<Code lang="tsx" at={cue('step-1')}>{step1}</Code>
-<CodeDiff lang="tsx" before={step1} after={step2} at={cue('change')} />  {/* Shiki magic-move token morph */}
+<Code lang="tsx" at={cue('step-1')} revealBy="char" cursor>{step1}</Code>   {/* 'line' | 'char' typewriter + block cursor | 'none' */}
+<CodeDiff lang="tsx" before={step1} after={step2} at={cue('change')} />  {/* Shiki magic-move token morph (granularity="token" default) */}
+<Code focus={[2, 4]} focusAt={cue('zoom')}>{step2}</Code>                {/* dim all but lines 2–4 to 0.3 (opacity-only) */}
 ```
-Frame-driven line/token reveal and before→after diff morphing (Shiki), premium theme by default. Serves changelog/release trailers, feature demos, and code walkthroughs (the dev-marketing use case, and the Fireship-style genre).
+Frame-driven line/char/token reveal and before→after token-morph diffs (Shiki): matched tokens slide from their old (row, column) to the new one — pure column×`ch` arithmetic on the monospace grid, no DOM measurement — while removed/added tokens crossfade in place (`granularity="line"` keeps the whole-line crossfade). Both components take `focus` line-range dimming. Premium theme by default. Serves changelog/release trailers, feature demos, and code walkthroughs (the dev-marketing use case, and the Fireship-style genre).
 
 **Phase B acceptance:** a scene that whip-pans between two shots, reveals a word-by-word title with a Highlighter on a key phrase, draws a hand-drawn circle + punches in on a detail on cue, animates a code diff, and shows a source card — deterministic, no raw `interpolate()` required for any of it.
 

@@ -12,8 +12,16 @@ export type {
   CalculateMetadataArgs,
 } from './registry';
 
-export { Sequence, Series, Audio, RevealAt, AudioDelay, Sfx } from './components';
-export type { SequenceProps, SeriesProps, AudioProps, RevealAtProps, AudioDelayProps, SfxProps } from './components';
+export { Sequence, Series, Loop, Audio, RevealAt, AudioDelay, Sfx } from './components';
+export type {
+  SequenceProps,
+  SeriesProps,
+  LoopProps,
+  AudioProps,
+  RevealAtProps,
+  AudioDelayProps,
+  SfxProps,
+} from './components';
 
 export { getAudioDurationInSeconds } from './audio-duration';
 

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
-import { extractVideoFrame } from '@motioncore/encoder';
+import { extractVideoFrame, type ExtractFrameOptions } from '@motioncore/encoder';
 
 export interface BundleOptions {
   entryPoint: string;
@@ -101,14 +101,16 @@ export async function bundle(opts: BundleOptions): Promise<BundleResult> {
 
   // Frame-extraction cache (SPEC-EDITORIAL §3.8): <OffthreadVideo> requests an exact
   // source frame as an <img>; we extract it out-of-process via ffmpeg and cache the
-  // PNG by (src, t) so parallel chunks requesting the same frame get byte-identical
+  // PNG by (src, t, ck) so parallel chunks requesting the same frame get byte-identical
   // bytes and re-extraction is skipped. The promise cache also collapses concurrent
-  // identical requests into one ffmpeg run.
+  // identical requests into one ffmpeg run. `ck` is the canonical chroma-key/alpha
+  // string ('' when absent) — any param that changes pixels MUST be in this key, or
+  // two differently-keyed uses of the same (src, t) would collapse to one PNG.
   const framesDir = path.join(out, '__frames__');
   const framePromises = new Map<string, Promise<string>>();
 
-  const extractOnce = (relSrc: string, t: number): Promise<string> => {
-    const key = `${relSrc}@${t.toFixed(6)}`;
+  const extractOnce = (relSrc: string, t: number, ck: string): Promise<string> => {
+    const key = `${relSrc}@${t.toFixed(6)}@${ck}`;
     const hit = framePromises.get(key);
     if (hit) return hit;
     const p = (async (): Promise<string> => {
@@ -119,7 +121,7 @@ export async function bundle(opts: BundleOptions): Promise<BundleResult> {
       const hash = crypto.createHash('sha1').update(key).digest('hex').slice(0, 16);
       const outPath = path.join(framesDir, `${hash}.png`);
       if (!existsSync(outPath)) {
-        await extractVideoFrame({ src: source, timeSeconds: t, outPath });
+        await extractVideoFrame({ src: source, timeSeconds: t, outPath, ...parseChromaParam(ck) });
       }
       return outPath;
     })();
@@ -136,13 +138,14 @@ export async function bundle(opts: BundleOptions): Promise<BundleResult> {
       if (urlPath === '/__motioncore_frame') {
         const src = url.searchParams.get('src');
         const t = Number(url.searchParams.get('t') ?? '0');
+        const ck = url.searchParams.get('ck') ?? '';
         if (!src) {
           res.statusCode = 400;
           res.end('missing src');
           return;
         }
         try {
-          const outPath = await extractOnce(src, Number.isFinite(t) ? t : 0);
+          const outPath = await extractOnce(src, Number.isFinite(t) ? t : 0, ck);
           const data = await readFile(outPath);
           res.setHeader('Content-Type', 'image/png');
           res.setHeader('Cache-Control', 'no-store');
@@ -185,6 +188,37 @@ export async function bundle(opts: BundleOptions): Promise<BundleResult> {
     outDir: out,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
+}
+
+/**
+ * Parse the canonical `ck` wire param — produced by @motioncore/media's
+ * `canonicalChroma` — into encoder options. Accepted shapes:
+ *   ''                                → plain extraction
+ *   'alpha'                           → RGBA passthrough (preserve source alpha)
+ *   '#rrggbb:<sim>:<blend>:none'      → chromakey, no despill
+ *   '#rrggbb:<sim>:<blend>:<green|blue>:<mix>' → chromakey + despill
+ * The canonical STRING is the cache identity (it is embedded verbatim in the
+ * extractOnce key); this parse only hands ffmpeg structured values.
+ */
+function parseChromaParam(ck: string): Pick<ExtractFrameOptions, 'chromaKey' | 'transparent'> {
+  if (ck === '') return {};
+  if (ck === 'alpha') return { transparent: true };
+  const parts = ck.split(':');
+  const color = parts[0] ?? '';
+  const similarity = Number(parts[1]);
+  const blend = Number(parts[2]);
+  const despillKind = parts[3];
+  if (!/^#[0-9a-f]{6}$/.test(color) || !Number.isFinite(similarity) || !Number.isFinite(blend)) {
+    throw new Error(`Bad ck param: ${ck}`);
+  }
+  if (despillKind === 'none' && parts.length === 4) {
+    return { chromaKey: { color, similarity, blend, despill: false } };
+  }
+  const mix = Number(parts[4]);
+  if ((despillKind === 'green' || despillKind === 'blue') && parts.length === 5 && Number.isFinite(mix)) {
+    return { chromaKey: { color, similarity, blend, despill: { type: despillKind, mix } } };
+  }
+  throw new Error(`Bad ck param: ${ck}`);
 }
 
 function contentType(file: string): string {

@@ -1,5 +1,6 @@
 import ffmpegStatic from 'ffmpeg-static';
 import { spawn } from 'node:child_process';
+import { unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { createLogger, type Logger } from '@motioncore/logger';
 
@@ -61,28 +62,55 @@ export interface ExtractFrameOptions {
   src: string;
   /** Exact timestamp (seconds) to extract. */
   timeSeconds: number;
-  /** Output image path (extension decides the format; .png recommended for lossless). */
+  /** Output image path (extension decides the format; .png recommended for lossless + alpha). */
   outPath: string;
+  /**
+   * Chroma-key the frame during extraction (`chromakey` → optional `despill` →
+   * `format=rgba`). A fully RESOLVED spec: the caller fills every field (defaults
+   * live in @motioncore/media's `canonicalChroma`), so the ffmpeg filter string —
+   * and therefore the output bytes — is pinned by the cache key alone.
+   */
+  chromaKey?: {
+    /** Key color, '#rrggbb' (lowercase). */
+    color: string;
+    /** chromakey similarity, 0.01 (exact color only) – 1 (everything). */
+    similarity: number;
+    /** chromakey blend (edge softness), 0–1. */
+    blend: number;
+    /** Despill pass after keying, or false to skip it. */
+    despill: false | { type: 'green' | 'blue'; mix: number };
+  };
+  /** Force RGBA output (preserve source alpha) even without keying. */
+  transparent?: boolean;
   logger?: Logger;
 }
 
+/** '#rrggbb' → 'rrggbb' for ffmpeg's 0xRRGGBB color syntax. */
+const hex6 = (color: string): string => color.replace(/^#/, '').toLowerCase();
+
+/** True for .webm sources, which need the libvpx decoder family to keep alpha. */
+const isWebm = (src: string): boolean => src.toLowerCase().endsWith('.webm');
+
 /**
- * Extract the exact source frame at `timeSeconds` out-of-process (SPEC-EDITORIAL
- * §3.8). This is the seam that makes video import deterministic: HTML <video> seek
- * is imprecise (→ flicker), so <OffthreadVideo> asks the renderer to pull the exact
- * frame via ffmpeg and presents it as a still. Same inputs → byte-identical output,
- * which is what the video-import determinism test asserts.
+ * The `-vf` chain for keying/alpha, or null for the plain path. `format=rgba` is
+ * load-bearing: it pins the PNG encoder to RGBA regardless of the decoder's pixel
+ * format, so output bytes never depend on ffmpeg's automatic format negotiation.
  */
-export async function extractVideoFrame(opts: ExtractFrameOptions): Promise<{ outPath: string }> {
-  const ffmpeg = (process.env.FFMPEG_BIN ?? ffmpegStatic) as string | null;
-  if (!ffmpeg) throw new Error('No ffmpeg binary available for frame extraction.');
-  const t = Math.max(0, opts.timeSeconds);
-  // Accurate seek: -ss before -i (modern ffmpeg decodes to the exact timestamp),
-  // one frame, overwrite. -an drops audio; -update writes a single image.
-  const args = ['-y', '-ss', t.toFixed(6), '-i', opts.src, '-frames:v', '1', '-an', '-update', '1', opts.outPath];
-  const log = opts.logger ? opts.logger.child('extract') : createLogger({ name: 'encoder' });
-  log.debug('extract frame', { src: path.basename(opts.src), t });
-  await new Promise<void>((resolve, reject) => {
+function buildExtractFilter(opts: ExtractFrameOptions): string | null {
+  if (opts.chromaKey) {
+    const { color, similarity, blend, despill } = opts.chromaKey;
+    const parts = [`chromakey=0x${hex6(color)}:${similarity.toFixed(6)}:${blend.toFixed(6)}`];
+    if (despill) parts.push(`despill=type=${despill.type}:mix=${despill.mix.toFixed(6)}`);
+    parts.push('format=rgba');
+    return parts.join(',');
+  }
+  if (opts.transparent) return 'format=rgba';
+  return null;
+}
+
+/** Run one ffmpeg invocation, rejecting with the tail of stderr on a non-zero exit. */
+function runExtract(ffmpeg: string, args: string[]): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
     const child = spawn(ffmpeg, args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
     child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
@@ -91,7 +119,50 @@ export async function extractVideoFrame(opts: ExtractFrameOptions): Promise<{ ou
       code === 0 ? resolve() : reject(new Error(`ffmpeg frame-extract exited ${code}\n${stderr.slice(-2000)}`)),
     );
   });
-  return { outPath: opts.outPath };
+}
+
+/**
+ * Extract the exact source frame at `timeSeconds` out-of-process (SPEC-EDITORIAL
+ * §3.8). This is the seam that makes video import deterministic: HTML <video> seek
+ * is imprecise (→ flicker), so <OffthreadVideo> asks the renderer to pull the exact
+ * frame via ffmpeg and presents it as a still. Same inputs → byte-identical output,
+ * which is what the video-import determinism test asserts.
+ *
+ * .webm decoder ladder: ffmpeg's NATIVE vp9 decoder silently drops the VP9-alpha
+ * side stream (transparent webms extract opaque — the confirmed 5.10 bug); only
+ * `libvpx-vp9` decodes yuva420p. A .webm may instead be VP8-alpha (`libvpx`), and
+ * ffmpeg-static ships no ffprobe, so we probe by decoding with a FIXED retry
+ * ladder: libvpx-vp9 → libvpx → default. The order never changes, so which decoder
+ * wins is a pure function of the input file — output stays input-determined.
+ */
+export async function extractVideoFrame(opts: ExtractFrameOptions): Promise<{ outPath: string }> {
+  const ffmpeg = (process.env.FFMPEG_BIN ?? ffmpegStatic) as string | null;
+  if (!ffmpeg) throw new Error('No ffmpeg binary available for frame extraction.');
+  const t = Math.max(0, opts.timeSeconds);
+  const filter = buildExtractFilter(opts);
+  const decoderLadder: string[][] = isWebm(opts.src) ? [['-c:v', 'libvpx-vp9'], ['-c:v', 'libvpx'], []] : [[]];
+  const log = opts.logger ? opts.logger.child('extract') : createLogger({ name: 'encoder' });
+
+  let lastError: unknown;
+  for (const decoder of decoderLadder) {
+    // Accurate seek: -ss before -i (modern ffmpeg decodes to the exact timestamp),
+    // one frame, overwrite. -an drops audio; -update writes a single image. Decoder
+    // args are INPUT options and must precede -i; the -vf chain follows the input.
+    const args = ['-y', ...decoder, '-ss', t.toFixed(6), '-i', opts.src];
+    if (filter) args.push('-vf', filter);
+    args.push('-frames:v', '1', '-an', '-update', '1', opts.outPath);
+    log.debug('extract frame', { src: path.basename(opts.src), t, decoder: decoder.join(' ') || 'default', filter: filter ?? 'none' });
+    try {
+      await runExtract(ffmpeg, args);
+      return { outPath: opts.outPath };
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  // Never leave a partial image behind — the bundler's frame cache treats an
+  // existing outPath as a finished extraction.
+  await unlink(opts.outPath).catch(() => undefined);
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 /** Max breakpoints in a volume expression before uniform downsampling (keeps the filter string bounded). */

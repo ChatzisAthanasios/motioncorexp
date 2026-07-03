@@ -1,6 +1,12 @@
 import { Children, isValidElement, useContext, useEffect } from 'react';
 import type { FC, ReactNode, ReactElement } from 'react';
-import { FrameContext, SequenceContext, VideoConfigContext, AudioOffsetContext } from './contexts';
+import {
+  FrameContext,
+  SequenceContext,
+  VideoConfigContext,
+  AudioOffsetContext,
+  InsideInfiniteLoopContext,
+} from './contexts';
 import { isRendering } from './environment';
 import { registerAudioAsset } from './audio-manifest';
 import { cueSeconds } from './cues';
@@ -54,6 +60,68 @@ export const Series: FC<SeriesProps> = ({ children }) => {
   );
 };
 
+export interface LoopProps {
+  /** Length of one iteration, in frames (Sequence-relative). Must be an integer >= 1. */
+  durationInFrames: number;
+  /** Number of iterations. Default Infinity — repeat for as long as the enclosing <Sequence> (or composition) keeps the loop mounted. Finite values must be integers >= 1. */
+  times?: number;
+  children: ReactNode;
+}
+
+/**
+ * Repeats its children every `durationInFrames` frames: inside the loop,
+ * `useCurrentFrame()` restarts at 0 at the top of each iteration. The iteration
+ * index is derived from the current frame in closed form (pure context math — no
+ * state, no clocks), so every frame stays a pure function of the frame number and
+ * chunk continuity holds (SPEC §3.5).
+ *
+ * End behavior: with a finite `times`, after `times * durationInFrames` frames the
+ * loop HOLDS the last frame of the final iteration — children stay mounted, frozen
+ * on that frame. Wrap the <Loop> in a <Sequence durationInFrames={times * dur}> to
+ * unmount it instead. Before its window (negative local frames, only reachable via
+ * a negative parent offset) it renders null.
+ *
+ * Audio: the loop provides its `durationInFrames` as the enclosing window, so a
+ * nested <Audio>/<Sfx> replays on every iteration — each iteration registers its
+ * own manifest entry and the manifest's keyed dedupe keeps re-registrations
+ * idempotent across chunks. Avoid <Audio> inside a `times={Infinity}` loop: every
+ * iteration for the rest of the video adds a manifest entry (one ffmpeg input
+ * each), so <Audio> logs a warning there — use a finite `times`, move the sound
+ * outside the loop, or use `<Audio loop>` instead.
+ */
+export const Loop: FC<LoopProps> = ({ durationInFrames, times = Infinity, children }) => {
+  const frame = useContext(FrameContext);
+  const parent = useContext(SequenceContext);
+  const parentInfinite = useContext(InsideInfiniteLoopContext);
+
+  if (!Number.isInteger(durationInFrames) || durationInFrames < 1) {
+    throw new Error(`Loop: \`durationInFrames\` must be an integer >= 1, got ${durationInFrames}.`);
+  }
+  if (times !== Infinity && (!Number.isInteger(times) || times < 1)) {
+    throw new Error(`Loop: \`times\` must be a positive integer or Infinity, got ${times}.`);
+  }
+
+  const base = parent?.cumulatedFrom ?? 0;
+  const local = frame - base;
+  if (local < 0) return null;
+
+  // Closed-form hold: past the final iteration, clamp the local frame to the last
+  // frame of iteration `times - 1`. (With times === Infinity the clamp is a no-op.)
+  const clampedLocal = times === Infinity ? local : Math.min(local, times * durationInFrames - 1);
+  const iteration = Math.floor(clampedLocal / durationInFrames);
+  const cumulatedFrom = base + iteration * durationInFrames;
+
+  // The FrameContext override only differs from `frame` while holding after the
+  // final iteration; during the loop, base + clampedLocal === frame exactly.
+  return (
+    <InsideInfiniteLoopContext.Provider value={parentInfinite || times === Infinity}>
+      <FrameContext.Provider value={base + clampedLocal}>
+        <SequenceContext.Provider value={{ cumulatedFrom, durationInFrames }}>{children}</SequenceContext.Provider>
+      </FrameContext.Provider>
+    </InsideInfiniteLoopContext.Provider>
+  );
+};
+
 export interface AudioProps {
   /** Audio URL — a staticFile() path or a data: URI. */
   src: string;
@@ -79,6 +147,9 @@ export interface AudioProps {
  * whole composition at top level), so wrap it in <Sequence from={cue('x')}> to place
  * SFX, or drop it at the root for the narration bed.
  */
+/** Warn-once guard for <Audio> under an infinite <Loop> (console spam only — no pixel effect). */
+const warnedInfiniteLoopAudioSrcs = new Set<string>();
+
 export const Audio: FC<AudioProps> = ({
   src,
   startFrom = 0,
@@ -91,6 +162,7 @@ export const Audio: FC<AudioProps> = ({
   const seq = useContext(SequenceContext);
   const cfg = useContext(VideoConfigContext);
   const audioOffset = useContext(AudioOffsetContext);
+  const insideInfiniteLoop = useContext(InsideInfiniteLoopContext);
   const fps = cfg?.fps ?? 30;
 
   const startInVideoFrame = (seq?.cumulatedFrom ?? 0) + audioOffset;
@@ -103,6 +175,12 @@ export const Audio: FC<AudioProps> = ({
   const volKey = typeof volume === 'function' ? 'fn' : String(volume);
 
   useEffect(() => {
+    if (insideInfiniteLoop && !warnedInfiniteLoopAudioSrcs.has(src)) {
+      warnedInfiniteLoopAudioSrcs.add(src);
+      console.warn(
+        `Audio: <Audio src="${src}"> is nested inside a <Loop times={Infinity}>. Every loop iteration registers a separate audio-manifest entry (one ffmpeg input each) for the rest of the enclosing window. Use a finite \`times\`, move the <Audio> outside the loop, or use <Audio loop> instead.`,
+      );
+    }
     if (!isRendering() || muted || durationInFrames <= 0) return;
     const envelope = new Array<number>(durationInFrames);
     for (let f = 0; f < durationInFrames; f++) {
@@ -122,7 +200,7 @@ export const Audio: FC<AudioProps> = ({
     });
     // volKey stands in for the volume function identity so we don't re-register every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src, startInVideoFrame, durationInFrames, startFrom, endAt, playbackRate, loop, muted, fps, volKey]);
+  }, [src, startInVideoFrame, durationInFrames, startFrom, endAt, playbackRate, loop, muted, fps, volKey, insideInfiniteLoop]);
 
   return null;
 };

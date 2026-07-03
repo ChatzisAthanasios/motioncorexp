@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "type": "module",
-  "description": "Editorial maps for Motioncore: <GeoMap> (d3-geo SVG default), <Choropleth>, <GeoHighlight>, <Route>, <Pin>, <MapCamera>. Deterministic SVG backend; camera driven purely by the frame.",
+  "description": "Editorial maps for Motioncore: <GeoMap> (d3-geo SVG default, orthographic globe + projectionMorph), <Choropleth>, <GeoHighlight>, <Route>, <FlowArrows>, <Pin>, <GeoImage>, <MapLegend>, <MapCamera> (center/zoom/rotate keyframes), useMap. Deterministic SVG backend; camera driven purely by the frame.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

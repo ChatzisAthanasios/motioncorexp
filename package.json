@@ -20,6 +20,8 @@
     "gate:editorial": "pnpm --filter @motioncore/tests editorial",
     "gate:kit": "pnpm --filter @motioncore/tests kit",
     "gate:tier4": "pnpm --filter @motioncore/tests tier4",
+    "gate:tier5": "pnpm --filter @motioncore/tests tier5",
+    "gate:media-seam": "pnpm --filter @motioncore/tests media-seam",
     "gate:data-recap": "pnpm --filter @motioncore/tests continuity-fixture data-recap.tsx data-recap",
     "gate:server": "pnpm --filter @motioncore/tests server",
     "render:promo": "pnpm --filter @motioncore/example-basic-promo exec motioncore render promo out.mp4",

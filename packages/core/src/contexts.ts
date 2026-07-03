@@ -27,6 +27,15 @@ export const SequenceContext = createContext<SequenceContextValue | null>(null);
 export const AudioOffsetContext = createContext<number>(0);
 
 /**
+ * True when the subtree sits inside a <Loop times={Infinity}> (accumulates through
+ * nesting: a finite loop inside an infinite one is still unbounded). <Audio> reads
+ * this to warn about unbounded manifest growth — every loop iteration registers a
+ * separate manifest entry (one ffmpeg input each). Internal: not exported from the
+ * package index.
+ */
+export const InsideInfiniteLoopContext = createContext<boolean>(false);
+
+/**
  * The current frame, relative to the nearest enclosing <Sequence>. Pure: reads
  * only from React context, never from a clock. See SPEC §4.1.
  */

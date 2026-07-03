@@ -8,26 +8,112 @@
 //
 // This is the seam that lets a composition composite AI-generated clips (Runway/Veo/
 // HeyGen) and stock footage as deterministic layers UNDER code-controlled captions,
-// data, and brand — "own the parts AI gets wrong."
+// data, and brand — "own the parts AI gets wrong." The same seam carries chroma
+// keying (green-screen removal happens inside the ffmpeg extraction, keyed into the
+// frame cache) and alpha passthrough for VP9/ProRes-alpha sources, plus `timeRemap`
+// speed ramps — every remapped frame is just another independent extraction.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useCurrentFrame, useVideoConfig, delayRender, continueRender, isRendering } from '@motioncore/core';
 
+/**
+ * Green/blue-screen removal spec, applied inside the ffmpeg frame extraction
+ * (`chromakey` → optional `despill` → `format=rgba`). Render-only: the Studio
+ * preview `<video>` shows the clip unkeyed.
+ */
+export interface ChromaKeySpec {
+  /** Key color to remove, '#rrggbb' ('#rgb' shorthand accepted). */
+  color: string;
+  /** chromakey similarity — how far from `color` still keys: 0.01 (exact color only) to 1 (everything). Default 0.1. */
+  similarity?: number;
+  /** chromakey blend — edge softness (partial transparency near the threshold), 0–1. Default 0.05. */
+  blend?: number;
+  /**
+   * Despill pass after keying (removes key-color bounce on edges).
+   * `true` = `{ type: 'green', mix: 1 }`; pass an object to tune, `false` to skip. Default true.
+   */
+  despill?: boolean | { type?: 'green' | 'blue'; mix?: number };
+}
+
 export interface OffthreadVideoProps {
   /** Video URL — a staticFile() path (downloaded stock/AI b-roll under public/). */
   src: string;
-  /** Frames into the source to start. Default 0. */
+  /** Frames into the source to start. Default 0. Ignored when `timeRemap` is set. */
   startFrom?: number;
-  /** Playback speed multiplier (source frames advanced per composition frame). Default 1. */
+  /** Playback speed multiplier (source frames advanced per composition frame). Default 1. Ignored when `timeRemap` is set. */
   playbackRate?: number;
   /** object-fit for the frame. Default 'cover'. */
   fit?: CSSProperties['objectFit'];
+  /**
+   * Chroma-key the clip during extraction (green/blue-screen removal), compositing
+   * it transparently over the layers below. Render-only: the Studio preview shows
+   * the clip unkeyed.
+   */
+  chromaKey?: ChromaKeySpec;
+  /**
+   * Force RGBA extraction (preserve the source's own alpha channel) without keying —
+   * VP9/VP8-alpha .webm, ProRes 4444 .mov. Default: auto — true when `src` ends in
+   * .webm/.mov, false otherwise. Render-only (Studio previews the raw clip).
+   */
+  transparent?: boolean;
+  /**
+   * Map the composition frame (Sequence-relative) to an ABSOLUTE source frame —
+   * speed ramps, freeze frames, ping-pong. When set, `startFrom`/`playbackRate` are
+   * IGNORED (timeRemap wins). MUST be a pure function of `frame` (no Date/random/
+   * mutable state): it re-executes independently in every parallel render chunk, and
+   * any impurity shows up as chunk-boundary flicker. Non-monotonic maps are fine —
+   * each frame is an independent extraction.
+   */
+  timeRemap?: (frame: number) => number;
   style?: CSSProperties;
   className?: string;
 }
 
 function sourceTimeSeconds(startFrom: number, frame: number, playbackRate: number, fps: number): number {
   return Math.max(0, (startFrom + Math.max(0, frame) * playbackRate) / fps);
+}
+
+/** Containers that can carry an alpha channel — .webm (VP8/VP9-alpha) and .mov (ProRes 4444). */
+function hasAlphaContainer(src: string): boolean {
+  return /\.(webm|mov)([?#]|$)/i.test(src);
+}
+
+const validNumber = (v: number, name: string): number => {
+  if (!Number.isFinite(v)) throw new Error(`OffthreadVideo: chromaKey.${name} must be a finite number, got ${v}.`);
+  return v;
+};
+
+function normalizeHexColor(input: string): string {
+  const raw = input.trim().replace(/^#/, '').toLowerCase();
+  const hex = /^[0-9a-f]{3}$/.test(raw) ? raw.split('').map((c) => c + c).join('') : raw;
+  if (!/^[0-9a-f]{6}$/.test(hex)) {
+    throw new Error(`OffthreadVideo: chromaKey.color must be a '#rrggbb' hex color, got '${input}'.`);
+  }
+  return `#${hex}`;
+}
+
+/**
+ * Canonical, fixed-order cache-key string for a ChromaKeySpec: lowercase '#rrggbb',
+ * toFixed(6) numbers, defaults filled — `{ color }` and `{ color, similarity: 0.1 }`
+ * share one cache entry, and key order/float formatting can never fork the cache
+ * (which is why this is NOT JSON.stringify). The string doubles as the `ck` wire
+ * param to the bundler's /__motioncore_frame endpoint and as the render-cache
+ * identity for the extracted PNG.
+ *
+ * Shape: '#rrggbb:<similarity>:<blend>:none' or '#rrggbb:<similarity>:<blend>:<green|blue>:<mix>'.
+ */
+export function canonicalChroma(spec: ChromaKeySpec): string {
+  const color = normalizeHexColor(spec.color);
+  const similarity = validNumber(spec.similarity ?? 0.1, 'similarity');
+  const blend = validNumber(spec.blend ?? 0.05, 'blend');
+  const despill = spec.despill ?? true;
+  const despillPart =
+    despill === false
+      ? 'none'
+      : despill === true
+        ? 'green:1.000000'
+        : `${despill.type ?? 'green'}:${validNumber(despill.mix ?? 1, 'despill.mix').toFixed(6)}`;
+  return `${color}:${similarity.toFixed(6)}:${blend.toFixed(6)}:${despillPart}`;
 }
 
 /**
@@ -69,7 +155,11 @@ function ExtractedFrame({ url, style }: { url: string; style: CSSProperties }) {
   return <img src={url} style={style} decoding="sync" onLoad={onLoad} onError={release} draggable={false} />;
 }
 
-/** Studio preview: a real <video> seeked to the source time — smooth, not frame-exact. */
+/**
+ * Studio preview: a real <video> seeked to the source time — smooth, not frame-exact,
+ * and UNKEYED (chromaKey/transparent apply only to the render-time ffmpeg extraction;
+ * there is no deterministic CSS equivalent for keying a live <video>).
+ */
 function PreviewVideo({ src, time, style }: { src: string; time: number; style: CSSProperties }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -88,15 +178,29 @@ function PreviewVideo({ src, time, style }: { src: string; time: number; style: 
 /**
  * Composite a video clip as a deterministic layer. In render, the exact source frame
  * is extracted via ffmpeg and shown as a still (frame-identical across chunks); in
- * Studio, a <video> previews it smoothly.
+ * Studio, a <video> previews it smoothly (always unkeyed — chromaKey/transparent are
+ * render-only).
  *
  * @example
  *   <OffthreadVideo src={staticFile('broll/city.mp4')} startFrom={30} />
+ *   <OffthreadVideo src={staticFile('presenter.mp4')} chromaKey={{ color: '#00ff00' }} />
+ *   <OffthreadVideo src={staticFile('broll/city.mp4')} timeRemap={(f) => (f < 30 ? f * 2 : 60 + (f - 30) * 0.5)} />
  */
-export function OffthreadVideo({ src, startFrom = 0, playbackRate = 1, fit = 'cover', style, className }: OffthreadVideoProps) {
+export function OffthreadVideo({
+  src,
+  startFrom = 0,
+  playbackRate = 1,
+  fit = 'cover',
+  chromaKey,
+  transparent,
+  timeRemap,
+  style,
+  className,
+}: OffthreadVideoProps) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const time = sourceTimeSeconds(startFrom, frame, playbackRate, fps);
+  // timeRemap wins over startFrom/playbackRate; both paths clamp to t >= 0.
+  const time = timeRemap ? Math.max(0, timeRemap(frame)) / fps : sourceTimeSeconds(startFrom, frame, playbackRate, fps);
 
   const boxStyle: CSSProperties = {
     position: 'absolute',
@@ -109,7 +213,9 @@ export function OffthreadVideo({ src, startFrom = 0, playbackRate = 1, fit = 'co
   };
 
   if (isRendering()) {
-    const url = `/__motioncore_frame?src=${encodeURIComponent(src)}&t=${time.toFixed(6)}`;
+    const wantsAlpha = transparent ?? hasAlphaContainer(src);
+    const ck = chromaKey ? canonicalChroma(chromaKey) : wantsAlpha ? 'alpha' : '';
+    const url = `/__motioncore_frame?src=${encodeURIComponent(src)}&t=${time.toFixed(6)}${ck ? `&ck=${encodeURIComponent(ck)}` : ''}`;
     return <ExtractedFrame url={url} style={boxStyle} />;
   }
   return <div className={className} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}><PreviewVideo src={src} time={time} style={boxStyle} /></div>;

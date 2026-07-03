@@ -410,6 +410,9 @@ importers:
       '@motioncore/maps':
         specifier: workspace:*
         version: link:../maps
+      '@motioncore/math':
+        specifier: workspace:*
+        version: link:../math
       '@motioncore/media':
         specifier: workspace:*
         version: link:../media

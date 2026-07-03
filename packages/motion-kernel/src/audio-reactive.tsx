@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { useCurrentFrame, useVideoConfig, delayRender, continueRender, isRendering } from '@motioncore/core';
 import { computeFeatures, type AudioFeatures } from './audio-analysis';
 
+export type { AudioFeatures } from './audio-analysis';
+
 /** Features for the current frame, handed to the render function. */
 export interface AudioFrame {
   /** RMS loudness now, in [0,1] (peak-normalised over the clip). */
@@ -64,30 +66,27 @@ async function decodeMono(src: string): Promise<{ samples: Float32Array; sampleR
   return { samples: mono, sampleRate: buf.sampleRate };
 }
 
+export interface UseAudioFeaturesOptions {
+  /** Composition frame at which the audio starts (like <Audio startFrom>). Default 0. */
+  startFrom?: number;
+  /** Number of frequency bands to extract. Default 8. */
+  bands?: number;
+}
+
 /**
- * Drives any visual from audio (SPEC §8.3). On mount it runs a one-time OFFLINE
- * analysis pass — decode the file to PCM and precompute per-frame loudness +
- * frequency bands (see audio-analysis.ts) — then exposes `features[currentFrame]`
- * to a render function. There is no live Web Audio / AnalyserNode anywhere: the
- * signal is a pure function of the frame, so it is reproducible and survives
- * parallel-chunk rendering.
- *
- * The analysis is gated behind delayRender() in render mode, so capture waits until
- * features exist (frame 0 is never analysed-as-silence). If decode fails the barrier
- * is still released with a flat (zero) signal — a bad audio path degrades the visual,
- * it never hangs the render. In Studio it analyses without blocking preview.
- *
- * Analysis fps + start offset are taken from the composition, so sound and picture
- * stay aligned (SPEC §13.4).
- *
- * @example
- *   <AudioReactive src={staticFile('track.wav')}>
- *     {({ amplitude }) => <Bar scale={1 + amplitude} />}
- *   </AudioReactive>
+ * The analysis half of <AudioReactive>, exposed as a hook: one offline
+ * decode + feature pass per (src, startFrom, bands, fps, duration) behind the
+ * same globalThis cache and delayRender barrier, returning the WHOLE per-frame
+ * feature table (`null` until analysis lands — only observable in Studio;
+ * render mode blocks capture until the table exists, and a failed decode
+ * degrades to a flat zero signal). Prefer <AudioReactive> for single-frame
+ * consumption; reach for the hook when a visual needs a WINDOW of frames
+ * (WaveformLine's sliding window) or the full table. Instances that share the
+ * same options share one analysis run.
  */
-export function AudioReactive({ src, startFrom = 0, bands = 8, children, render }: AudioReactiveProps) {
+export function useAudioFeatures(src: string, options: UseAudioFeaturesOptions = {}): AudioFeatures | null {
+  const { startFrom = 0, bands = 8 } = options;
   const { fps, durationInFrames } = useVideoConfig();
-  const frame = useCurrentFrame();
   const cacheKey = `${src}|${startFrom}|${bands}|${fps}|${durationInFrames}`;
 
   const [features, setFeatures] = useState<AudioFeatures | null>(() => cache().get(cacheKey)?.features ?? null);
@@ -135,6 +134,35 @@ export function AudioReactive({ src, startFrom = 0, bands = 8, children, render 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey]);
+
+  return features;
+}
+
+/**
+ * Drives any visual from audio (SPEC §8.3). On mount it runs a one-time OFFLINE
+ * analysis pass — decode the file to PCM and precompute per-frame loudness +
+ * frequency bands (see audio-analysis.ts) — then exposes `features[currentFrame]`
+ * to a render function. There is no live Web Audio / AnalyserNode anywhere: the
+ * signal is a pure function of the frame, so it is reproducible and survives
+ * parallel-chunk rendering.
+ *
+ * The analysis is gated behind delayRender() in render mode, so capture waits until
+ * features exist (frame 0 is never analysed-as-silence). If decode fails the barrier
+ * is still released with a flat (zero) signal — a bad audio path degrades the visual,
+ * it never hangs the render. In Studio it analyses without blocking preview.
+ *
+ * Analysis fps + start offset are taken from the composition, so sound and picture
+ * stay aligned (SPEC §13.4).
+ *
+ * @example
+ *   <AudioReactive src={staticFile('track.wav')}>
+ *     {({ amplitude }) => <Bar scale={1 + amplitude} />}
+ *   </AudioReactive>
+ */
+export function AudioReactive({ src, startFrom = 0, bands = 8, children, render }: AudioReactiveProps) {
+  const { durationInFrames } = useVideoConfig();
+  const frame = useCurrentFrame();
+  const features = useAudioFeatures(src, { startFrom, bands });
 
   const clamped = Math.min(durationInFrames - 1, Math.max(0, frame));
   const current: AudioFrame = features

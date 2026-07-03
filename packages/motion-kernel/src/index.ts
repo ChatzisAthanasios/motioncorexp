@@ -89,3 +89,34 @@ export type { UseTextOutlineOptions, TextOutlineGlyph, TextOutlineMetrics, TextO
 // Tier 4 — whiteboard pack (RSA-Animate/VideoScribe: sketch, hand, wipe)
 export { SketchReveal, DrawingHand, WipeAway } from './whiteboard';
 export type { SketchRevealProps, DrawingHandProps, WipeAwayProps, SketchStroke, WipeDirection } from './whiteboard';
+
+// Tier 5 — continuous particles (IMPROVEMENTS.md 5.7): ambient field, point emitter, seeded boids
+export { ParticleField, Emitter } from './particle-field';
+export type { ParticleFieldProps, EmitterProps, ParticleArea, ParticleSnapshot, ParticleShape } from './particle-field';
+
+export { Swarm } from './swarm';
+export type { SwarmProps, SwarmBounds, SwarmWeights } from './swarm';
+
+// Tier 5 — impact + collage + boil (IMPROVEMENTS.md P5 §5.11 kit A)
+export { ArchivalStack, TapeStrip } from './archival-stack';
+export type { ArchivalStackProps, ArchivalItem, TapeStripProps } from './archival-stack';
+export { LineBoil } from './line-boil';
+export type { LineBoilProps } from './line-boil';
+export { shake, SpeedLines, MotionTrail } from './impact';
+export type { ShakeOptions, ShakeOffset, SpeedLinesProps, MotionTrailProps, MotionTrailGhost } from './impact';
+
+// Tier 5 — structure kit (IMPROVEMENTS.md 5.11): multi-subpath morphing, staged-LOD zoom, hard cuts, visualizer prefabs
+export { MorphGroup } from './morph-group';
+export type { MorphGroupProps } from './morph-group';
+
+export { ZoomPortal } from './zoom-portal';
+export type { ZoomPortalProps, ZoomStage, ZoomPortalEase } from './zoom-portal';
+
+export { CutList, cutsFromTranscript, poseTrack } from './cut-list';
+export type { CutListProps, CutSpec, TranscriptWord, TranscriptGroupBy, CutsFromTranscriptOptions, PoseEvent } from './cut-list';
+
+export { SpectrumBars, WaveformLine, PulseRing } from './visualizers';
+export type { SpectrumBarsProps, WaveformLineProps, PulseRingProps } from './visualizers';
+
+export { useAudioFeatures } from './audio-reactive';
+export type { UseAudioFeaturesOptions, AudioFeatures } from './audio-reactive';
