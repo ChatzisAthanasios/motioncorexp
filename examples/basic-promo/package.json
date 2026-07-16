@@ -14,6 +14,7 @@
     "@motioncore/captions": "workspace:*",
     "@motioncore/charts": "workspace:*",
     "@motioncore/core": "workspace:*",
+    "@motioncore/editor": "workspace:*",
     "@motioncore/maps": "workspace:*",
     "@motioncore/media": "workspace:*",
     "@motioncore/motion-kernel": "workspace:*",
