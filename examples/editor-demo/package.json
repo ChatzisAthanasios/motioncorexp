@@ -1,0 +1,24 @@
+{
+  "name": "@motioncore/example-editor-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reference project for the Motioncore Editor scene convention (SPEC-EDITOR §C2): defineScenes + SceneStack, editable on the timeline.",
+  "scripts": {
+    "render": "motioncore render demo demo-out.mp4",
+    "edit": "motioncore-editor --entry src/index.tsx --open",
+    "list": "motioncore list"
+  },
+  "dependencies": {
+    "@motioncore/core": "workspace:*",
+    "@motioncore/editor": "workspace:*",
+    "@motioncore/motion-kernel": "workspace:*",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@motioncore/cli": "workspace:*",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1"
+  }
+}
